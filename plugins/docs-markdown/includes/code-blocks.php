@@ -347,10 +347,12 @@ function docs_md_code_block_pro_html( array $attrs ) {
 		$classes[] = 'cbp-has-line-numbers';
 	}
 
-	$style = sprintf(
-		'font-size:%1$s;font-family:%2$s,monospace;line-height:%3$s;--cbp-tab-width:%4$s;tab-size:var(--cbp-tab-width, 2)',
+	$font_family = $attrs['fontFamily'] . ',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace';
+	$style       = sprintf(
+		'font-size:%1$s;font-family:%2$s;--cbp-line-number-color:%3$s;line-height:%4$s;--cbp-tab-width:%5$s;tab-size:var(--cbp-tab-width, 2)',
 		esc_attr( $attrs['fontSize'] ),
-		esc_attr( $attrs['fontFamily'] ),
+		esc_attr( $font_family ),
+		esc_attr( $attrs['textColor'] ),
 		esc_attr( $attrs['lineHeight'] ),
 		esc_attr( (string) $attrs['tabSize'] )
 	);

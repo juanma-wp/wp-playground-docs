@@ -311,5 +311,13 @@ foreach ( docs_site_plugins_config() as $plugin ) {
 	if ( ! is_array( $plugin ) ) {
 		throw new RuntimeException( 'Each plugins entry must be an object.' );
 	}
-	docs_site_plugins_install( $plugin );
+	try {
+		docs_site_plugins_install( $plugin );
+	} catch ( Throwable $e ) {
+		$slug = isset( $plugin['slug'] ) ? (string) $plugin['slug'] : 'unknown';
+		error_log( 'Site plugin install failed for ' . $slug . ': ' . $e->getMessage() );
+		if ( defined( 'DOCS_SITE_PLUGINS_STRICT' ) && DOCS_SITE_PLUGINS_STRICT ) {
+			throw $e;
+		}
+	}
 }

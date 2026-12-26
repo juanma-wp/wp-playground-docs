@@ -36,7 +36,7 @@ const DOCS_MD_READY_OPTION = 'docs_md_imported';
  */
 add_action( 'init', 'docs_md_maybe_import', 20 );
 function docs_md_maybe_import() {
-	if ( get_option( DOCS_MD_READY_OPTION ) ) {
+	if ( ! empty( $GLOBALS['docs_md_importing'] ) || get_option( DOCS_MD_READY_OPTION ) ) {
 		return;
 	}
 	if ( ! is_dir( DOCS_ROOT ) ) {
@@ -71,6 +71,9 @@ function docs_md_after_setup_theme() {
 function docs_md_import() {
 	if ( ! is_dir( DOCS_ROOT ) ) {
 		return new WP_Error( 'docs_md_missing', 'DOCS_ROOT is not a directory: ' . DOCS_ROOT );
+	}
+	if ( ! empty( $GLOBALS['docs_md_importing'] ) ) {
+		return true;
 	}
 
 	$GLOBALS['docs_md_importing'] = true;
@@ -143,7 +146,7 @@ function docs_md_save_page( $post_id, $post ) {
 		return;
 	}
 	$saving = true;
-	if ( ! get_option( DOCS_MD_READY_OPTION ) || 'publish' !== $post->post_status ) {
+	if ( ! empty( $GLOBALS['docs_md_importing'] ) || ! get_option( DOCS_MD_READY_OPTION ) || 'publish' !== $post->post_status ) {
 		$saving = false;
 		return;
 	}
