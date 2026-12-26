@@ -72,6 +72,7 @@ foreach ( array( 'wp-json', 'feed', 'comments', 'wp-admin' ) as $dir ) {
 }
 
 docs_cleanup_inject_search( $site );
+docs_cleanup_inject_nav( $site );
 docs_cleanup_inject_edit_links( $site );
 
 $assets_src = dirname( __DIR__ ) . '/docs/assets';
@@ -149,6 +150,28 @@ function docs_cleanup_inject_edit_links( $site ) {
 	}
 }
 
+function docs_cleanup_inject_nav( $site ) {
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $site, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $item ) {
+		if ( ! $item->isFile() || 'html' !== strtolower( $item->getExtension() ) ) {
+			continue;
+		}
+		$path = $item->getPathname();
+		$html = file_get_contents( $path );
+		if ( false === strpos( $html, 'docs-sidebar' ) || false !== strpos( $html, 'assets/nav.js' ) ) {
+			continue;
+		}
+		$relative = substr( $path, strlen( $site ) + 1 );
+		$depth    = substr_count( str_replace( '\\', '/', $relative ), '/' );
+		$root     = 0 === $depth ? './' : str_repeat( '../', $depth );
+		$tag      = '<script src="' . $root . 'wp-content/themes/playground-docs/assets/nav.js" defer></script>' . "\n";
+		$html     = str_replace( '</body>', $tag . '</body>', $html );
+		file_put_contents( $path, $html );
+	}
+}
+
 function docs_cleanup_inject_search( $site ) {
 	$iterator = new RecursiveIteratorIterator(
 		new RecursiveDirectoryIterator( $site, FilesystemIterator::SKIP_DOTS )
@@ -167,7 +190,8 @@ function docs_cleanup_inject_search( $site ) {
 		$root     = 0 === $depth ? './' : str_repeat( '../', $depth );
 		$tags     = '<link rel="stylesheet" href="' . $root . 'pagefind/pagefind-ui.css">' . "\n"
 			. '<script src="' . $root . 'pagefind/pagefind-ui.js" defer></script>' . "\n"
-			. '<script src="' . $root . 'wp-content/themes/playground-docs/assets/search.js" defer></script>' . "\n";
+			. '<script src="' . $root . 'wp-content/themes/playground-docs/assets/search.js" defer></script>' . "\n"
+			. '<script src="' . $root . 'wp-content/themes/playground-docs/assets/nav.js" defer></script>' . "\n";
 		$html = str_replace( '</body>', $tags . '</body>', $html );
 		file_put_contents( $path, $html );
 	}
