@@ -3,12 +3,130 @@
  * Playground Docs theme.
  *
  * Adapted from adamziel/playground-docs-workflow (GPL-2.0-or-later).
- * Adds a documentation stylesheet, Pagefind search mount, and an
- * "Edit this page" link that opens WordPress Playground.
+ * Previous/next navigation follows the hierarchy and menu_order idea in
+ * Automattic/docspress theme/inc/blocks.php (GPL-2.0-or-later). The markup
+ * and ordering code here are a separate implementation.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+add_filter( 'render_block', 'playground_docs_wrap_doc_chrome', 20, 2 );
+/**
+ * Add breadcrumbs before the page body and previous/next links after it.
+ *
+ * @param string $content Block HTML.
+ * @param array  $block   Parsed block.
+ * @return string
+ */
+function playground_docs_wrap_doc_chrome( $content, $block ) {
+	if ( empty( $block['blockName'] ) || 'core/post-content' !== $block['blockName'] ) {
+		return $content;
+	}
+	$post_id = get_the_ID();
+	if ( ! $post_id || 'page' !== get_post_type( $post_id ) ) {
+		return $content;
+	}
+	static $wrapped = array();
+	if ( isset( $wrapped[ $post_id ] ) ) {
+		return $content;
+	}
+	$wrapped[ $post_id ] = true;
+
+	return playground_docs_breadcrumbs( $post_id ) . $content . playground_docs_adjacent_navigation( $post_id );
+}
+
+/**
+ * Breadcrumb trail from the docs root to the current page.
+ *
+ * @param int $post_id Page ID.
+ * @return string
+ */
+function playground_docs_breadcrumbs( $post_id ) {
+	$crumbs = array();
+	foreach ( array_reverse( get_post_ancestors( $post_id ) ) as $ancestor_id ) {
+		$crumbs[] = '<a href="' . esc_url( get_permalink( $ancestor_id ) ) . '">' . esc_html( get_the_title( $ancestor_id ) ) . '</a>';
+	}
+	if ( ! $crumbs ) {
+		return '';
+	}
+	$crumbs[] = '<span>' . esc_html( get_the_title( $post_id ) ) . '</span>';
+	return '<nav class="docs-breadcrumbs" aria-label="Breadcrumb">' . implode( ' <span aria-hidden="true">/</span> ', $crumbs ) . '</nav>';
+}
+
+/**
+ * Previous and next links in sidebar order: menu_order, then title, depth first.
+ *
+ * @param int $post_id Page ID.
+ * @return string
+ */
+function playground_docs_adjacent_navigation( $post_id ) {
+	$ordered = playground_docs_ordered_pages();
+	$index   = null;
+	foreach ( $ordered as $position => $page ) {
+		if ( (int) $page->ID === (int) $post_id ) {
+			$index = $position;
+			break;
+		}
+	}
+	if ( null === $index ) {
+		return '';
+	}
+
+	$previous = $index > 0 ? $ordered[ $index - 1 ] : null;
+	$next     = isset( $ordered[ $index + 1 ] ) ? $ordered[ $index + 1 ] : null;
+	if ( ! $previous && ! $next ) {
+		return '';
+	}
+
+	$html = '<nav class="docs-pagination" aria-label="Documentation pages">';
+	if ( $previous ) {
+		$html .= '<a class="docs-pagination-previous" href="' . esc_url( get_permalink( $previous ) ) . '"><span>Previous</span><strong>' . esc_html( get_the_title( $previous ) ) . '</strong></a>';
+	} else {
+		$html .= '<span></span>';
+	}
+	if ( $next ) {
+		$html .= '<a class="docs-pagination-next" href="' . esc_url( get_permalink( $next ) ) . '"><span>Next</span><strong>' . esc_html( get_the_title( $next ) ) . '</strong></a>';
+	}
+	$html .= '</nav>';
+	return $html;
+}
+
+/**
+ * Published pages in depth-first sidebar order.
+ *
+ * @return WP_Post[]
+ */
+function playground_docs_ordered_pages() {
+	$pages = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => array(
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			),
+		)
+	);
+	$by_parent = array();
+	foreach ( $pages as $page ) {
+		$by_parent[ (int) $page->post_parent ][] = $page;
+	}
+
+	$ordered = array();
+	$walk    = static function ( $parent_id ) use ( &$walk, &$ordered, $by_parent ) {
+		if ( empty( $by_parent[ $parent_id ] ) ) {
+			return;
+		}
+		foreach ( $by_parent[ $parent_id ] as $page ) {
+			$ordered[] = $page;
+			$walk( (int) $page->ID );
+		}
+	};
+	$walk( 0 );
+	return $ordered;
 }
 
 add_action( 'wp_enqueue_scripts', 'playground_docs_enqueue_assets' );

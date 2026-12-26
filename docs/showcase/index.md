@@ -41,7 +41,8 @@ There is no dedicated admonition block. The supported callout is a blockquote wi
 
 > **Note:** Lumen Desk is fictional. This callout is an ordinary blockquote.
 
-> **Warning:** A GitHub alert such as `> [!NOTE]` imports as quote text, not as a styled admonition.
+> [!NOTE]
+> A GitHub alert imports as a blockquote. An unchanged save keeps the `[!NOTE]` marker.
 
 ### Table
 
@@ -98,7 +99,7 @@ These notes come from importing a showcase file and saving it.
 | Headings | Preserved | Rewritten; the blank line before a heading can disappear |
 | Nested lists | Preserved | Nested items survive; ordered numbers can become `1.` |
 | Blockquote | Preserved | Rewritten with extra `>` lines |
-| `> [!NOTE]` alert | Preserved as source text | Stays quote text, not a callout |
+| `> [!NOTE]` alert | Preserved as source text | Stays a blockquote; the marker survives an unchanged save |
 | `:::note` directive | Preserved as a paragraph | Stays a paragraph |
 | Table | Preserved | Column padding can change |
 | Fenced code and language | Preserved | Language is kept |
@@ -111,7 +112,9 @@ These notes come from importing a showcase file and saving it.
 ## Unsupported or lossy on purpose
 
 - Footnotes, task lists, and directive callouts are not part of the supported set.
-- A WordPress block with no Markdown form is stored as a fenced `block` literal.
-- Changing a page slug updates frontmatter and does not rename the file.
+- A WordPress block with no Markdown form is stored as a `docspress:block` comment with a readable preview. Import restores the exact block.
+- Internal links may omit `.md`, point at a folder, or use a `/docs/` prefix. A save writes a changed link relative to the current file.
+- Changing a page slug or parent renames or moves the `.md` file. A folder `index.md` stays in place, and the editor shows a warning if that folder page moves.
+- Deleting a page deletes its `.md` file.
 
 If you edit this page in Playground, change one sentence and leave the rest alone. The unchanged blocks should come back from the original Markdown.

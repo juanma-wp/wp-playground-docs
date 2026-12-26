@@ -22,6 +22,8 @@ if ( ! defined( 'DOCS_ROOT' ) ) {
 }
 
 require_once __DIR__ . '/lib/autoload.php';
+require_once __DIR__ . '/includes/envelopes.php';
+require_once __DIR__ . '/includes/lifecycle.php';
 
 const DOCS_MD_PATH_META   = '_docs_md_path';
 const DOCS_MD_SOURCE_META = '_docs_md_source';
@@ -68,6 +70,8 @@ function docs_md_import() {
 	if ( ! is_dir( DOCS_ROOT ) ) {
 		return new WP_Error( 'docs_md_missing', 'DOCS_ROOT is not a directory: ' . DOCS_ROOT );
 	}
+
+	$GLOBALS['docs_md_importing'] = true;
 
 	docs_md_copy_assets();
 	docs_md_delete_imported_pages();
@@ -123,6 +127,7 @@ function docs_md_import() {
 	}
 
 	update_option( DOCS_MD_READY_OPTION, 1 );
+	$GLOBALS['docs_md_importing'] = false;
 	return true;
 }
 
@@ -159,6 +164,8 @@ function docs_md_save_page( $post_id, $post ) {
 		}
 		$relative = docs_md_new_relative_path( $post );
 		update_post_meta( $post_id, DOCS_MD_PATH_META, $relative );
+	} else {
+		$relative = docs_md_relocate_page_file( $post, $relative );
 	}
 
 	$absolute = DOCS_ROOT . '/' . $relative;
@@ -169,6 +176,7 @@ function docs_md_save_page( $post_id, $post ) {
 
 	docs_md_collect_uploaded_assets( $post->post_content );
 	$blocks = docs_md_blocks_to_relative_urls( $post->post_content, $relative );
+	$blocks = docs_md_prefer_original_hrefs( $blocks, $original, $relative );
 	$next   = docs_md_patch_markdown( $original, $blocks, $post, $relative );
 
 	docs_md_mkdir_for_file( $absolute );
@@ -294,7 +302,7 @@ function docs_md_list_markdown_files( $root ) {
 
 function docs_md_parse_file( $absolute, $relative ) {
 	$raw      = (string) file_get_contents( $absolute );
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $raw );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( docs_md_envelopes_to_block_fences( $raw ) );
 	$meta     = $document->get_all_metadata();
 
 	$title = docs_md_meta_value( $meta, 'title' );
@@ -402,7 +410,7 @@ function docs_md_markdown_or_blocks_to_blocks( $content, $post ) {
 		return $content;
 	}
 	$relative = get_post_meta( $post->ID, DOCS_MD_PATH_META, true );
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( (string) $content );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( docs_md_envelopes_to_block_fences( (string) $content ) );
 	$blocks   = $document->get_block_markup();
 	if ( $relative ) {
 		$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
@@ -416,11 +424,14 @@ function docs_md_patch_markdown( $original, $blocks, $post, $relative ) {
 			new \WordPress\DataLiberation\DataFormatConsumer\BlocksWithMetadata( $blocks, array() )
 		);
 		$body = $producer->produce();
+		$body = docs_md_block_fences_to_envelopes( $body, '' );
 		return docs_md_build_frontmatter( $post, $relative ) . $body;
 	}
 
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $original );
+	$prepared = docs_md_envelopes_to_block_fences( $original );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $prepared );
 	$patched  = $document->patch_markdown( $blocks );
+	$patched  = docs_md_block_fences_to_envelopes( $patched, $original );
 	return docs_md_update_frontmatter( $patched, $post, $relative );
 }
 
@@ -524,11 +535,13 @@ function docs_md_markdown_url_to_site( $url, $relative ) {
 
 	$suffix   = docs_md_url_suffix( $url );
 	$resolved = docs_md_resolve_relative_path( $relative, $url );
-	if ( str_starts_with( $resolved, 'assets/' ) ) {
-		return home_url( '/docs-assets/' . substr( $resolved, strlen( 'assets/' ) ) ) . $suffix;
+	if ( str_starts_with( $resolved, 'assets/' ) || str_starts_with( $resolved, 'docs/assets/' ) ) {
+		$asset = str_starts_with( $resolved, 'docs/assets/' ) ? substr( $resolved, strlen( 'docs/' ) ) : $resolved;
+		return home_url( '/docs-assets/' . substr( $asset, strlen( 'assets/' ) ) ) . $suffix;
 	}
-	if ( str_ends_with( strtolower( $resolved ), '.md' ) ) {
-		return docs_md_markdown_path_to_permalink( $resolved ) . $suffix;
+	$markdown_path = docs_md_find_markdown_target( $resolved );
+	if ( $markdown_path ) {
+		return docs_md_markdown_path_to_permalink( $markdown_path ) . $suffix;
 	}
 	return $url;
 }
@@ -566,6 +579,9 @@ function docs_md_site_url_to_markdown( $url, $relative ) {
 	}
 
 	$markdown_path = docs_md_permalink_to_markdown_path( $path );
+	if ( ! $markdown_path ) {
+		$markdown_path = docs_md_find_markdown_target( $path );
+	}
 	if ( $markdown_path ) {
 		return docs_md_relative_href( $relative, $markdown_path ) . $suffix;
 	}
@@ -591,16 +607,94 @@ function docs_md_markdown_path_to_permalink( $markdown_path ) {
 }
 
 function docs_md_permalink_to_markdown_path( $path ) {
-	$path = trim( $path, '/' );
-	if ( '' === $path ) {
-		return 'index.md';
+	return docs_md_find_markdown_target( $path );
+}
+
+/**
+ * Find the Markdown file for a docs path.
+ *
+ * Accepts extensionless paths, .md paths, folders, index.md, README.md,
+ * and a leading docs/ prefix.
+ *
+ * @param string $path Path from a link or permalink.
+ * @return string Relative Markdown path, or empty when nothing matches.
+ */
+/**
+ * Keep an author's original href when a save still points at the same file.
+ *
+ * Import turns extensionless and docs-prefixed links into permalinks. Writing
+ * those back as `.md` paths would dirty an otherwise unchanged paragraph.
+ *
+ * @param string $blocks   Block markup with relative URLs.
+ * @param string $original Original Markdown source.
+ * @param string $relative Current Markdown path.
+ * @return string Block markup.
+ */
+function docs_md_prefer_original_hrefs( $blocks, $original, $relative ) {
+	$original_hrefs = array();
+	if ( preg_match_all( '/\[[^\]]*\]\(([^)]+)\)/', (string) $original, $matches ) ) {
+		foreach ( $matches[1] as $href ) {
+			$target = docs_md_link_target_key( $href, $relative );
+			if ( $target && ! isset( $original_hrefs[ $target ] ) ) {
+				$original_hrefs[ $target ] = $href;
+			}
+		}
 	}
-	$candidates = array(
-		$path . '.md',
-		$path . '/index.md',
+	if ( ! $original_hrefs ) {
+		return $blocks;
+	}
+
+	return docs_md_rewrite_urls(
+		$blocks,
+		static function ( $url ) use ( $original_hrefs, $relative ) {
+			$target = docs_md_link_target_key( $url, $relative );
+			return ( $target && isset( $original_hrefs[ $target ] ) ) ? $original_hrefs[ $target ] : $url;
+		}
 	);
+}
+
+/**
+ * Stable key for an internal docs link: markdown path plus query or anchor.
+ *
+ * @param string $url      Link href.
+ * @param string $relative Current Markdown path.
+ * @return string Empty when the link is not an internal docs file.
+ */
+function docs_md_link_target_key( $url, $relative ) {
+	$url = docs_md_unmangle_relative_url( $url );
+	if ( docs_md_is_external_url( $url ) ) {
+		return '';
+	}
+	$suffix   = docs_md_url_suffix( $url );
+	$resolved = docs_md_resolve_relative_path( $relative, $url );
+	$target   = docs_md_find_markdown_target( $resolved );
+	return $target ? $target . $suffix : '';
+}
+
+function docs_md_find_markdown_target( $path ) {
+	$path = rawurldecode( trim( (string) $path, '/' ) );
+	if ( str_starts_with( $path, 'docs/' ) ) {
+		$path = substr( $path, strlen( 'docs/' ) );
+	}
+	if ( '' === $path || 'docs' === $path ) {
+		return is_readable( DOCS_ROOT . '/index.md' ) ? 'index.md' : '';
+	}
+
+	$candidates = array( $path );
+	if ( ! str_ends_with( strtolower( $path ), '.md' ) ) {
+		$candidates[] = $path . '.md';
+		$candidates[] = $path . '/index.md';
+		$candidates[] = $path . '/README.md';
+		$candidates[] = $path . '/readme.md';
+	} else {
+		$without_ext  = preg_replace( '/\.md$/i', '', $path );
+		$candidates[] = $without_ext . '/index.md';
+		$candidates[] = $without_ext . '/README.md';
+	}
+
 	foreach ( $candidates as $candidate ) {
-		if ( is_readable( DOCS_ROOT . '/' . $candidate ) ) {
+		$candidate = ltrim( str_replace( '\\', '/', $candidate ), '/' );
+		if ( '' !== $candidate && is_readable( DOCS_ROOT . '/' . $candidate ) && str_ends_with( strtolower( $candidate ), '.md' ) ) {
 			return $candidate;
 		}
 	}
@@ -610,7 +704,11 @@ function docs_md_permalink_to_markdown_path( $path ) {
 function docs_md_resolve_relative_path( $from_file, $url ) {
 	$url = preg_replace( '/[?#].*$/', '', $url );
 	if ( str_starts_with( $url, '/' ) ) {
-		return ltrim( $url, '/' );
+		$path = ltrim( $url, '/' );
+		if ( str_starts_with( $path, 'docs/' ) ) {
+			$path = substr( $path, strlen( 'docs/' ) );
+		}
+		return $path;
 	}
 	$base  = docs_md_dirname( $from_file );
 	$parts = array();

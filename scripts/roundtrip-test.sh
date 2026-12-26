@@ -9,11 +9,33 @@ CLI_PACKAGE="${PLAYGROUND_CLI_PACKAGE:-@wp-playground/cli@latest}"
 cp -a "${ROOT}/docs" "${WORK}/docs"
 mkdir -p "${WORK}/output"
 
+cat > "${WORK}/docs/roundtrip-callout.md" << 'EOF'
+---
+title: Round-trip callout
+order: 90
+slug: roundtrip-callout
+---
+
+> [!NOTE]
+> Desk lights stay local.
+EOF
+
+cat > "${WORK}/docs/roundtrip-links.md" << 'EOF'
+---
+title: Round-trip links
+order: 91
+slug: roundtrip-links
+---
+
+Open [Installation](getting-started/installation) and the [Writing](guides/writing) folder. The docs-prefixed form is [FAQ](/docs/faq.md#questions).
+EOF
+
 npx --yes "${CLI_PACKAGE}" run-blueprint \
 	--blueprint="${ROOT}/blueprints/roundtrip.json" \
 	--mount="${WORK}/docs:/docs" \
 	--mount="${ROOT}/theme:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
+	--mount="${ROOT}/scripts:/scripts" \
 	--mount="${WORK}/output:/output"
 
 echo "===== Unchanged FAQ save (should be empty) ====="
@@ -28,12 +50,31 @@ cat "${WORK}/output/roundtrip-new-page.txt"
 echo "===== Uploaded image copied into docs/assets ====="
 cat "${WORK}/output/roundtrip-asset.txt"
 
+echo "===== Unsupported block envelope ====="
+cat "${WORK}/output/roundtrip-block.md"
+
+echo "===== Extensionless link save ====="
+diff -u "${WORK}/output/roundtrip-links-before.md" "${WORK}/output/roundtrip-links-after.md" || true
+
+echo "===== Callout save ====="
+diff -u "${WORK}/output/roundtrip-callout-before.md" "${WORK}/output/roundtrip-callout-after.md" || true
+
+echo "===== Assertions ====="
+cat "${WORK}/output/roundtrip-assert.txt"
+
 mkdir -p "${ROOT}/output"
 cp "${WORK}/output/roundtrip-before.md" "${ROOT}/output/roundtrip-before.md"
 cp "${WORK}/output/roundtrip-after.md" "${ROOT}/output/roundtrip-after.md"
 diff -u "${WORK}/output/roundtrip-before.md" "${WORK}/output/roundtrip-after.md" > "${ROOT}/output/roundtrip.diff" || true
 cp "${WORK}/output/roundtrip-new-page.txt" "${ROOT}/output/roundtrip-new-page.txt"
 cp "${WORK}/output/roundtrip-asset.txt" "${ROOT}/output/roundtrip-asset.txt"
+cp "${WORK}/output/roundtrip-block.md" "${ROOT}/output/roundtrip-block.md"
+cp "${WORK}/output/roundtrip-assert.txt" "${ROOT}/output/roundtrip-assert.txt"
 
 echo "Wrote ${ROOT}/output/roundtrip.diff"
 rm -rf "${WORK}"
+
+if grep -q '^FAIL ' "${ROOT}/output/roundtrip-assert.txt"; then
+	echo "Round-trip assertions failed." >&2
+	exit 1
+fi

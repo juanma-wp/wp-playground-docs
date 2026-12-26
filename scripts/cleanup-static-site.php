@@ -72,6 +72,7 @@ foreach ( array( 'wp-json', 'feed', 'comments', 'wp-admin' ) as $dir ) {
 }
 
 docs_cleanup_inject_search( $site );
+docs_cleanup_inject_doc_chrome( $site );
 docs_cleanup_inject_edit_links( $site );
 
 $assets_src = dirname( __DIR__ ) . '/docs/assets';
@@ -79,6 +80,8 @@ $assets_dst = $site . '/docs-assets';
 if ( is_dir( $assets_src ) ) {
 	docs_cleanup_copy_dir( $assets_src, $assets_dst );
 }
+
+docs_cleanup_write_markdown_copies( $site, dirname( __DIR__ ) . '/docs' );
 
 echo "Removed {$removed} source/runtime files; rewrote {$rewritten} text files.\n";
 
@@ -119,6 +122,187 @@ function docs_cleanup_html_to_markdown_path( $relative_html ) {
 		}
 	}
 	return '';
+}
+
+/**
+ * Add breadcrumbs and previous/next links when the static export omitted them.
+ *
+ * @param string $site Site export directory.
+ */
+function docs_cleanup_inject_doc_chrome( $site ) {
+	$pages = docs_cleanup_ordered_export_pages( dirname( __DIR__ ) . '/docs' );
+	$by_html = array();
+	foreach ( $pages as $index => $page ) {
+		$by_html[ $page['html'] ] = $index;
+	}
+
+	foreach ( $pages as $index => $page ) {
+		$path = $site . '/' . $page['html'];
+		if ( ! is_readable( $path ) ) {
+			continue;
+		}
+		$html = file_get_contents( $path );
+		if ( false !== strpos( $html, 'class="docs-pagination"' ) || false === strpos( $html, 'wp-block-post-content' ) ) {
+			continue;
+		}
+
+		$depth = substr_count( $page['html'], '/' );
+		$root  = 0 === $depth ? './' : str_repeat( '../', $depth );
+		$chrome = '';
+		if ( ! empty( $page['crumbs'] ) ) {
+			$bits = array();
+			foreach ( $page['crumbs'] as $crumb ) {
+				$bits[] = '<a href="' . htmlspecialchars( $root . $crumb['html'], ENT_QUOTES ) . '">' . htmlspecialchars( $crumb['title'], ENT_QUOTES ) . '</a>';
+			}
+			$bits[] = '<span>' . htmlspecialchars( $page['title'], ENT_QUOTES ) . '</span>';
+			$chrome .= '<nav class="docs-breadcrumbs" aria-label="Breadcrumb">' . implode( ' <span aria-hidden="true">/</span> ', $bits ) . '</nav>';
+		}
+
+		$nav = '<nav class="docs-pagination" aria-label="Documentation pages">';
+		if ( $index > 0 ) {
+			$previous = $pages[ $index - 1 ];
+			$nav     .= '<a class="docs-pagination-previous" href="' . htmlspecialchars( $root . $previous['html'], ENT_QUOTES ) . '"><span>Previous</span><strong>' . htmlspecialchars( $previous['title'], ENT_QUOTES ) . '</strong></a>';
+		} else {
+			$nav .= '<span></span>';
+		}
+		if ( isset( $pages[ $index + 1 ] ) ) {
+			$next = $pages[ $index + 1 ];
+			$nav .= '<a class="docs-pagination-next" href="' . htmlspecialchars( $root . $next['html'], ENT_QUOTES ) . '"><span>Next</span><strong>' . htmlspecialchars( $next['title'], ENT_QUOTES ) . '</strong></a>';
+		}
+		$nav .= '</nav>';
+
+		if ( $chrome ) {
+			$html = preg_replace( '#(<div class="entry-content wp-block-post-content[^"]*">)#', '$1' . $chrome, $html, 1 );
+		}
+		if ( false !== strpos( $html, '</main>' ) ) {
+			$html = preg_replace( '#</main>#', $nav . '</main>', $html, 1 );
+		}
+		file_put_contents( $path, $html );
+	}
+}
+
+/**
+ * Docs pages in depth-first order, using frontmatter order within a folder.
+ *
+ * @param string $docs Markdown source directory.
+ * @return array<int,array<string,mixed>>
+ */
+function docs_cleanup_ordered_export_pages( $docs ) {
+	$entries = array();
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $docs, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $file ) {
+		if ( ! $file->isFile() || 'md' !== strtolower( $file->getExtension() ) ) {
+			continue;
+		}
+		$relative = ltrim( str_replace( '\\', '/', substr( $file->getPathname(), strlen( $docs ) ) ), '/' );
+		if ( str_starts_with( $relative, 'assets/' ) ) {
+			continue;
+		}
+		$entries[ $relative ] = array(
+			'relative' => $relative,
+			'title'    => docs_cleanup_markdown_title( $file->getPathname() ),
+			'order'    => docs_cleanup_markdown_order( $file->getPathname() ),
+			'html'     => docs_cleanup_markdown_html_path( $relative ),
+		);
+	}
+
+	$children = array();
+	foreach ( $entries as $relative => $entry ) {
+		if ( 'index.md' === $relative ) {
+			continue;
+		}
+		$folder = dirname( $relative );
+		$folder = ( '.' === $folder ) ? '' : $folder;
+		if ( 'index.md' === basename( $relative ) ) {
+			$folder = dirname( $folder );
+			$folder = ( '.' === $folder ) ? '' : $folder;
+		}
+		$children[ $folder ][] = $relative;
+	}
+	foreach ( $children as &$group ) {
+		usort(
+			$group,
+			static function ( $a, $b ) use ( $entries ) {
+				$order = $entries[ $a ]['order'] <=> $entries[ $b ]['order'];
+				return 0 !== $order ? $order : strcasecmp( $entries[ $a ]['title'], $entries[ $b ]['title'] );
+			}
+		);
+	}
+	unset( $group );
+
+	$ordered = array();
+	if ( isset( $entries['index.md'] ) ) {
+		$entry           = $entries['index.md'];
+		$entry['crumbs'] = array();
+		$ordered[]       = $entry;
+	}
+	$walk = static function ( $folder ) use ( &$walk, &$ordered, $children, $entries ) {
+		if ( empty( $children[ $folder ] ) ) {
+			return;
+		}
+		foreach ( $children[ $folder ] as $relative ) {
+			$entry           = $entries[ $relative ];
+			$entry['crumbs'] = docs_cleanup_crumbs( $relative, $entries );
+			$ordered[]       = $entry;
+			if ( 'index.md' === basename( $relative ) ) {
+				$child_folder = dirname( $relative );
+				$walk( '.' === $child_folder ? '' : $child_folder );
+			}
+		}
+	};
+	$walk( '' );
+	return $ordered;
+}
+
+function docs_cleanup_parent_markdown( $relative ) {
+	if ( 'index.md' === $relative ) {
+		return '';
+	}
+	if ( 'index.md' === basename( $relative ) ) {
+		$parent_dir = dirname( dirname( $relative ) );
+		return ( '.' === $parent_dir ) ? 'index.md' : $parent_dir . '/index.md';
+	}
+	$dir = dirname( $relative );
+	return ( '.' === $dir ) ? 'index.md' : $dir . '/index.md';
+}
+
+function docs_cleanup_markdown_html_path( $relative ) {
+	if ( 'index.md' === $relative ) {
+		return 'index.html';
+	}
+	if ( str_ends_with( $relative, '/index.md' ) ) {
+		return substr( $relative, 0, -strlen( 'index.md' ) ) . 'index.html';
+	}
+	return preg_replace( '/\.md$/', '/index.html', $relative );
+}
+
+function docs_cleanup_markdown_order( $absolute ) {
+	$raw = (string) file_get_contents( $absolute );
+	if ( preg_match( '/^order:\s*(\d+)/m', $raw, $match ) ) {
+		return (int) $match[1];
+	}
+	return 0;
+}
+
+function docs_cleanup_crumbs( $relative, $entries ) {
+	$crumbs = array();
+	$parent = docs_cleanup_parent_markdown( $relative );
+	while ( '' !== $parent && isset( $entries[ $parent ] ) ) {
+		array_unshift(
+			$crumbs,
+			array(
+				'title' => $entries[ $parent ]['title'],
+				'html'  => $entries[ $parent ]['html'],
+			)
+		);
+		if ( 'index.md' === $parent ) {
+			break;
+		}
+		$parent = docs_cleanup_parent_markdown( $parent );
+	}
+	return $crumbs;
 }
 
 function docs_cleanup_inject_edit_links( $site ) {
@@ -171,6 +355,85 @@ function docs_cleanup_inject_search( $site ) {
 		$html = str_replace( '</body>', $tags . '</body>', $html );
 		file_put_contents( $path, $html );
 	}
+}
+
+/**
+ * Copy each Markdown page next to its HTML and write llms.txt.
+ *
+ * The index shape follows the public llms.txt idea used by DocsPress
+ * theme/inc/llms.php (GPL-2.0-or-later). This function writes static files
+ * and does not copy that theme code.
+ *
+ * @param string $site Site export directory.
+ * @param string $docs Markdown source directory.
+ */
+function docs_cleanup_write_markdown_copies( $site, $docs ) {
+	$pages = array();
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $docs, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $file ) {
+		if ( ! $file->isFile() || 'md' !== strtolower( $file->getExtension() ) ) {
+			continue;
+		}
+		$relative = ltrim( str_replace( '\\', '/', substr( $file->getPathname(), strlen( $docs ) ) ), '/' );
+		if ( str_starts_with( $relative, 'assets/' ) ) {
+			continue;
+		}
+		$pages[] = $relative;
+	}
+	sort( $pages );
+
+	$lines = array(
+		'# Lumen Desk',
+		'',
+		'> Fictional documentation published from Markdown.',
+		'',
+		'## Documentation',
+		'',
+	);
+
+	foreach ( $pages as $relative ) {
+		$target = docs_cleanup_markdown_export_path( $relative );
+		$dest   = $site . '/' . $target;
+		wp_mkdir_p_fallback( dirname( $dest ) );
+		copy( $docs . '/' . $relative, $dest );
+		$title = docs_cleanup_markdown_title( $docs . '/' . $relative );
+		$lines[] = '- [' . $title . '](' . $target . ')';
+	}
+
+	file_put_contents( $site . '/llms.txt', implode( "\n", $lines ) . "\n" );
+}
+
+/**
+ * HTML export path for a Markdown source file, with the copy named index.md
+ * beside that HTML file.
+ *
+ * @param string $relative Source path under docs/.
+ * @return string Export path.
+ */
+function docs_cleanup_markdown_export_path( $relative ) {
+	if ( 'index.md' === $relative ) {
+		return 'index.md';
+	}
+	if ( str_ends_with( $relative, '/index.md' ) ) {
+		return $relative;
+	}
+	return preg_replace( '/\.md$/', '/index.md', $relative );
+}
+
+/**
+ * Frontmatter title, or the filename.
+ *
+ * @param string $absolute Markdown file.
+ * @return string
+ */
+function docs_cleanup_markdown_title( $absolute ) {
+	$raw = (string) file_get_contents( $absolute );
+	if ( preg_match( '/^title:\s*(.+)$/m', $raw, $match ) ) {
+		return trim( $match[1], " \t\"'" );
+	}
+	return basename( $absolute, '.md' );
 }
 
 function docs_cleanup_copy_dir( $src, $dst ) {
