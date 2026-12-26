@@ -361,7 +361,8 @@ function docs_md_code_block_pro_html( array $attrs ) {
 	if ( ! empty( $attrs['copyButton'] ) ) {
 		$raw_code  = docs_md_decode_code_attr( (string) $attrs['code'] );
 		$copy_code = docs_md_escape_shortcodes( $raw_code );
-		$copy      = '<span role="button" tabindex="0" data-code="' . esc_attr( $copy_code ) . '" style="color:inherit;display:none" aria-label="' . esc_attr( $attrs['copyButtonString'] ) . '" class="code-block-pro-copy-button">'
+		$data_code = empty( $attrs['copyButtonUseTextarea'] ) ? ' data-code="' . esc_attr( $copy_code ) . '"' : '';
+		$copy      = '<span role="button" tabindex="0"' . $data_code . ' style="color:' . esc_attr( $attrs['textColor'] ) . ';display:none" aria-label="' . esc_attr( $attrs['copyButtonString'] ) . '" class="code-block-pro-copy-button">'
 			. '<pre class="code-block-pro-copy-button-pre" aria-hidden="true"><textarea class="code-block-pro-copy-button-textarea" tabindex="-1" aria-hidden="true" readonly>' . esc_textarea( $copy_code ) . '</textarea></pre>'
 			. '<svg xmlns="http://www.w3.org/2000/svg" style="width:24px;height:24px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path class="with-check" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path><path class="without-check" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>'
 			. '</span>';
