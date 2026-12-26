@@ -99,6 +99,17 @@ Template:
 	border-top: 1px solid #e7e5e4;
 }
 
+.docs-header-tools {
+	display: flex;
+	gap: 1rem;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.docs-edit-docs {
+	white-space: nowrap;
+}
+
 .docs-search {
 	min-width: 16rem;
 }

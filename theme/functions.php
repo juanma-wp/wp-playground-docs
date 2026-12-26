@@ -21,31 +21,6 @@ function playground_docs_enqueue_assets() {
 	);
 }
 
-add_filter( 'render_block', 'playground_docs_append_edit_link', 20, 2 );
-function playground_docs_append_edit_link( $content, $block ) {
-	if ( empty( $block['blockName'] ) || 'core/post-content' !== $block['blockName'] ) {
-		return $content;
-	}
-	if ( ! is_page() ) {
-		return $content;
-	}
-	static $appended = array();
-	$post_id = get_the_ID();
-	if ( isset( $appended[ $post_id ] ) ) {
-		return $content;
-	}
-	$appended[ $post_id ] = true;
-
-	$path = function_exists( 'docs_md_page_markdown_path' ) ? docs_md_page_markdown_path() : '';
-	if ( ! $path ) {
-		return $content;
-	}
-
-	$url = playground_docs_edit_url( $path );
-	$link = '<p class="docs-edit-link"><a href="' . esc_url( $url ) . '">Edit this page</a></p>';
-	return $content . $link;
-}
-
 /**
  * Build a Playground URL that loads this repository, opens the editor,
  * and pre-fills GitHub export so a PR contains only docs/ changes.
@@ -65,7 +40,8 @@ function playground_docs_edit_url( $markdown_path ) {
 		'ghexport-repo-root'         => '/docs',
 		'ghexport-path'              => '.',
 		'ghexport-pr-action'         => 'create',
-		'ghexport-commit-message'    => 'Docs: update ' . $markdown_path,
+		'ghexport-commit-message'    => $markdown_path ? 'Docs: update ' . $markdown_path : 'Docs: update documentation',
+		'url'                        => '/wp-admin/edit.php?post_type=page',
 		'ghexport-allow-include-zip' => 'no',
 	);
 

@@ -1,29 +1,29 @@
 ---
-title: Juanma Floating TOC
+title: Lumen Desk
 order: 1
 slug: home
 ---
 
-Juanma Floating TOC builds a table of contents from post headings and keeps a floating copy on screen while you read.
+Lumen Desk is a fictional WordPress plugin used only as sample content for this documentation prototype. It does not exist as a real product.
 
-When a post has enough headings, the plugin inserts a TOC before the first section. As that in-content card scrolls away, a floating copy stays with you: a column beside the text on wide screens, or a compact button in the corner on smaller ones. The current section is highlighted.
+The plugin pretends to add a quiet writing desk to the block editor: a focus column, a word-count chip, and a local draft shelf. The docs are written so a reader can see hierarchy, search, and the **Edit this page** loop.
 
-The TOC is generated when the content is rendered. Nothing is written back into the post, so you can switch the plugin off without leftover shortcodes or blocks.
+![Lumen Desk mark: a lamp over a desk, with the words Lumen Desk.](assets/lumen-mark.svg)
 
-![Document icon with a yellow table-of-contents card, beside the prompt “~/ Juanma Floating TOC” and the line “a floating table of contents that follows you”.](assets/readme-header.png)
+## Where to start
 
-## What you get
+1. Read [Getting started](getting-started/index.md) if you want the install story.
+2. Open the [Guides](guides/index.md) for the writing workflow.
+3. Use [Reference](reference/index.md) for settings, hooks, and the command line.
+4. Check the [Formatting reference](showcase/index.md) to see which Markdown elements survive the editor.
+5. Read [About this prototype](about/index.md) for the architecture and the edit loop.
 
-- Automatic TOC from `h2` headings, and optionally `h3` / `h4`.
-- Existing heading IDs are kept; missing IDs are added at render time.
-- Floating copy with scroll highlighting, keyboard-friendly controls, and respect for `prefers-reduced-motion`.
-- Optional hiding of a hand-written “Table of Contents” heading, a list of in-page links, or a core Table of Contents block.
-- Settings for minimum headings, levels, title, post types, the floating copy, and whether to load the default CSS.
-- Developer filters for per-post control and theming.
-- No remote services: the plugin does not call out to third-party APIs.
+> **Note:** Every product name, setting, and command in these pages is dummy content. The workflow around them is real.
 
-The default title is translatable (“On this page”). For a per-post language that is not the site locale, use the [`aftoc_label` filter](developers/filters.md).
+## What this sample is meant to show
 
-Continue with [Installation](installation.md), [Usage](usage.md), or [Settings](settings.md).
+- Multi-level folders, with sidebar order taken from frontmatter.
+- Code in several languages, tables, lists, quotes, and local images.
+- Internal links such as [installation](getting-started/installation.md#requirements) and external links such as [WordPress Playground](https://playground.wordpress.net/).
 
-Source: [juanma-wp/juanma-floating-toc](https://github.com/juanma-wp/juanma-floating-toc).
+This repository is a reference prototype: [juanma-wp/wp-playground-docs](https://github.com/juanma-wp/wp-playground-docs). The published site is meant to live at [juanma-wp.github.io/wp-playground-docs](https://juanma-wp.github.io/wp-playground-docs/).

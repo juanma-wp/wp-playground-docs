@@ -131,18 +131,32 @@ function docs_md_import() {
  */
 add_action( 'save_post_page', 'docs_md_save_page', 20, 2 );
 function docs_md_save_page( $post_id, $post ) {
-	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+	static $saving = false;
+	if ( $saving || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 		return;
 	}
-	if ( ! get_option( DOCS_MD_READY_OPTION ) ) {
-		return;
-	}
-	if ( 'publish' !== $post->post_status ) {
+	$saving = true;
+	if ( ! get_option( DOCS_MD_READY_OPTION ) || 'publish' !== $post->post_status ) {
+		$saving = false;
 		return;
 	}
 
 	$relative = get_post_meta( $post_id, DOCS_MD_PATH_META, true );
 	if ( ! $relative ) {
+		if ( '' === trim( (string) $post->post_title ) ) {
+			$saving = false;
+			return;
+		}
+		if ( ! (int) $post->menu_order ) {
+			$order = docs_md_next_order( $post->post_parent );
+			wp_update_post(
+				array(
+					'ID'         => $post_id,
+					'menu_order' => $order,
+				)
+			);
+			$post->menu_order = $order;
+		}
 		$relative = docs_md_new_relative_path( $post );
 		update_post_meta( $post_id, DOCS_MD_PATH_META, $relative );
 	}
@@ -153,12 +167,14 @@ function docs_md_save_page( $post_id, $post ) {
 		$original = is_readable( $absolute ) ? (string) file_get_contents( $absolute ) : '';
 	}
 
+	docs_md_collect_uploaded_assets( $post->post_content );
 	$blocks = docs_md_blocks_to_relative_urls( $post->post_content, $relative );
 	$next   = docs_md_patch_markdown( $original, $blocks, $post, $relative );
 
 	docs_md_mkdir_for_file( $absolute );
 	file_put_contents( $absolute, $next );
 	update_post_meta( $post_id, DOCS_MD_SOURCE_META, $next );
+	$saving = false;
 }
 
 /**
@@ -188,7 +204,7 @@ function docs_md_append_edit_link( $content ) {
 	if ( ! $post || 'page' !== $post->post_type ) {
 		return $content;
 	}
-	if ( false !== strpos( $content, 'docs-edit-link' ) ) {
+	if ( false !== strpos( $content, 'class="docs-edit-link"' ) ) {
 		return $content;
 	}
 	$path = docs_md_page_markdown_path( $post->ID );
@@ -506,44 +522,61 @@ function docs_md_markdown_url_to_site( $url, $relative ) {
 		return $url;
 	}
 
+	$suffix   = docs_md_url_suffix( $url );
 	$resolved = docs_md_resolve_relative_path( $relative, $url );
 	if ( str_starts_with( $resolved, 'assets/' ) ) {
-		return home_url( '/docs-assets/' . substr( $resolved, strlen( 'assets/' ) ) );
+		return home_url( '/docs-assets/' . substr( $resolved, strlen( 'assets/' ) ) ) . $suffix;
 	}
 	if ( str_ends_with( strtolower( $resolved ), '.md' ) ) {
-		return docs_md_markdown_path_to_permalink( $resolved );
+		return docs_md_markdown_path_to_permalink( $resolved ) . $suffix;
 	}
 	return $url;
 }
 
 function docs_md_site_url_to_markdown( $url, $relative ) {
+	$url  = docs_md_unmangle_relative_url( $url );
 	$home = home_url( '/' );
 	$path = $url;
 	if ( str_starts_with( $url, $home ) ) {
 		$path = substr( $url, strlen( $home ) );
 	} elseif ( str_starts_with( $url, '/' ) ) {
 		$path = ltrim( $url, '/' );
-	} else {
+	} elseif ( docs_md_is_external_url( $url ) ) {
 		return $url;
+	} else {
+		$path = $url;
 	}
 
-	$path = strtok( $path, '?#' );
-	$path = trim( (string) $path, '/' );
+	$suffix = docs_md_url_suffix( $path );
+	$path   = strtok( $path, '?#' );
+	$path   = trim( (string) $path, '/' );
+
+	$uploaded = docs_md_uploaded_asset_relative_path( $url, $path );
+	if ( $uploaded ) {
+		return docs_md_relative_href( $relative, $uploaded ) . $suffix;
+	}
 
 	if ( str_starts_with( $path, 'docs-assets/' ) ) {
 		$target = 'assets/' . substr( $path, strlen( 'docs-assets/' ) );
-		return docs_md_relative_href( $relative, $target );
+		return docs_md_relative_href( $relative, $target ) . $suffix;
 	}
 	if ( str_starts_with( $path, 'wp-content/docs-assets/' ) ) {
 		$target = 'assets/' . substr( $path, strlen( 'wp-content/docs-assets/' ) );
-		return docs_md_relative_href( $relative, $target );
+		return docs_md_relative_href( $relative, $target ) . $suffix;
 	}
 
 	$markdown_path = docs_md_permalink_to_markdown_path( $path );
 	if ( $markdown_path ) {
-		return docs_md_relative_href( $relative, $markdown_path );
+		return docs_md_relative_href( $relative, $markdown_path ) . $suffix;
 	}
 	return $url;
+}
+
+function docs_md_url_suffix( $url ) {
+	if ( preg_match( '/([?#].*)$/', $url, $match ) ) {
+		return $match[1];
+	}
+	return '';
 }
 
 function docs_md_markdown_path_to_permalink( $markdown_path ) {
@@ -571,7 +604,7 @@ function docs_md_permalink_to_markdown_path( $path ) {
 			return $candidate;
 		}
 	}
-	return $path . '.md';
+	return '';
 }
 
 function docs_md_resolve_relative_path( $from_file, $url ) {
@@ -616,7 +649,7 @@ function docs_md_is_external_url( $url ) {
  * "http://assets/x.png". Treat a host with no dot as a relative path.
  */
 function docs_md_unmangle_relative_url( $url ) {
-	if ( ! preg_match( '#^https?://([^/]+)(/.*)?$#i', $url, $match ) ) {
+	if ( ! preg_match( '~^https?://([^/?#]+)(/[^?#]*)?([?#].*)?$~i', $url, $match ) ) {
 		return $url;
 	}
 	$host = $match[1];
@@ -625,8 +658,9 @@ function docs_md_unmangle_relative_url( $url ) {
 	if ( ( str_contains( $host, '.' ) && ! $host_is_filename && ! $host_is_dotdot ) || 'localhost' === strtolower( $host ) ) {
 		return $url;
 	}
-	$path = isset( $match[2] ) ? $match[2] : '';
-	return $host . $path;
+	$path   = isset( $match[2] ) ? $match[2] : '';
+	$suffix = isset( $match[3] ) ? $match[3] : '';
+	return $host . $path . $suffix;
 }
 
 /* -------------------------------------------------------------------------
@@ -658,13 +692,46 @@ function docs_md_fallback_slug( $relative ) {
 
 function docs_md_new_relative_path( $post ) {
 	$slug = $post->post_name ? $post->post_name : sanitize_title( $post->post_title );
-	if ( $post->post_parent ) {
-		$parent_path = get_post_meta( $post->post_parent, DOCS_MD_PATH_META, true );
-		$dir         = $parent_path ? preg_replace( '/(^|\/)index\.md$/', '', $parent_path ) : '';
-		$dir         = preg_replace( '/\.md$/', '', (string) $dir );
-		return ( $dir ? trim( $dir, '/' ) . '/' : '' ) . $slug . '.md';
+	if ( '' === $slug ) {
+		$slug = 'page-' . (int) $post->ID;
 	}
-	return $slug . '.md';
+
+	$dir = '';
+	if ( $post->post_parent ) {
+		$parent_path = (string) get_post_meta( $post->post_parent, DOCS_MD_PATH_META, true );
+		if ( $parent_path ) {
+			// Children live in the same folder as the parent page file.
+			// A folder index such as guides/writing/index.md therefore owns guides/writing/.
+			$dir = docs_md_dirname( $parent_path );
+		}
+	}
+
+	$relative = ( '' !== $dir ? $dir . '/' : '' ) . $slug . '.md';
+	$counter  = 2;
+	while ( is_readable( DOCS_ROOT . '/' . $relative ) ) {
+		$relative = ( '' !== $dir ? $dir . '/' : '' ) . $slug . '-' . $counter . '.md';
+		++$counter;
+	}
+	return $relative;
+}
+
+/**
+ * Next sidebar order among pages that share a parent.
+ */
+function docs_md_next_order( $parent_id ) {
+	$siblings = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_parent'    => (int) $parent_id,
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+		)
+	);
+	$max = 0;
+	foreach ( $siblings as $sibling ) {
+		$max = max( $max, (int) $sibling->menu_order );
+	}
+	return $max + 1;
 }
 
 function docs_md_mkdir_for_file( $absolute ) {
@@ -672,6 +739,77 @@ function docs_md_mkdir_for_file( $absolute ) {
 	if ( ! is_dir( $dir ) ) {
 		wp_mkdir_p( $dir );
 	}
+}
+
+/**
+ * Copy a newly uploaded image into docs/assets so the Markdown tree stays complete.
+ */
+add_action( 'add_attachment', 'docs_md_store_uploaded_asset' );
+function docs_md_store_uploaded_asset( $attachment_id ) {
+	if ( ! get_option( DOCS_MD_READY_OPTION ) ) {
+		return;
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! $file || ! is_readable( $file ) ) {
+		return;
+	}
+	$mime = get_post_mime_type( $attachment_id );
+	if ( ! is_string( $mime ) || ! str_starts_with( $mime, 'image/' ) ) {
+		return;
+	}
+
+	$target_dir = DOCS_ROOT . '/assets';
+	wp_mkdir_p( $target_dir );
+	$basename = sanitize_file_name( wp_basename( $file ) );
+	$target   = $target_dir . '/' . $basename;
+	$counter  = 2;
+	while ( file_exists( $target ) && md5_file( $target ) !== md5_file( $file ) ) {
+		$info     = pathinfo( $basename );
+		$target   = $target_dir . '/' . $info['filename'] . '-' . $counter . '.' . $info['extension'];
+		++$counter;
+	}
+	if ( ! file_exists( $target ) ) {
+		copy( $file, $target );
+	}
+	update_post_meta( $attachment_id, '_docs_md_asset', 'assets/' . wp_basename( $target ) );
+}
+
+/**
+ * If post content references an upload, make sure that file is in docs/assets.
+ */
+function docs_md_collect_uploaded_assets( $content ) {
+	if ( ! preg_match_all( '#https?://[^"\']+/wp-content/uploads/[^"\']+#', (string) $content, $matches ) ) {
+		return;
+	}
+	foreach ( array_unique( $matches[0] ) as $url ) {
+		$attachment_id = attachment_url_to_postid( $url );
+		if ( $attachment_id ) {
+			docs_md_store_uploaded_asset( $attachment_id );
+		}
+	}
+}
+
+/**
+ * Map an upload URL or path back to docs/assets when that file was copied there.
+ */
+function docs_md_uploaded_asset_relative_path( $url, $path ) {
+	$attachment_id = attachment_url_to_postid( $url );
+	if ( $attachment_id ) {
+		$stored = get_post_meta( $attachment_id, '_docs_md_asset', true );
+		if ( is_string( $stored ) && '' !== $stored ) {
+			return $stored;
+		}
+	}
+
+	$path = ltrim( (string) $path, '/' );
+	if ( ! str_starts_with( $path, 'wp-content/uploads/' ) ) {
+		return '';
+	}
+	$basename = wp_basename( $path );
+	if ( is_readable( DOCS_ROOT . '/assets/' . $basename ) ) {
+		return 'assets/' . $basename;
+	}
+	return '';
 }
 
 /**

@@ -1,25 +1,25 @@
 ---
 title: FAQ
-order: 5
+order: 18
 slug: faq
 ---
 
-## Why is there no TOC on my post?
+## Is Lumen Desk a real plugin?
 
-The plugin inserts a TOC only when the content has at least the configured number of top-level `h2` headings (3 by default). Check **Settings → Juanma Floating TOC**, and confirm the post type is enabled.
+No. It is dummy content for this documentation prototype.
 
-## Does the plugin edit my post content?
+## Why is the desk missing?
 
-No. The TOC is generated when the content is rendered. Switching the plugin off leaves the post unchanged.
+In the fiction, the desk loads only for users who can edit posts. Check [Installation](getting-started/installation.md) and the [`lumen_desk_enabled` hook](reference/hooks.md).
 
-## Can I use this with a classic theme?
+## Does the draft shelf sync across browsers?
 
-Yes. The plugin is designed to work with block themes and classic themes. It hooks into the Post Content block, uses inherited typography and colors, and does not depend on a page builder.
+No. The sample shelf stays in the current browser.
 
-## How do I change the title on one post?
+## Where is the formatting contract?
 
-Leave the default title empty to use the translated “On this page”, or set a site-wide title in settings. For a per-post language, use the [`aftoc_label` filter](developers/filters.md).
+Read the [Formatting reference](showcase/index.md). It lists what the editor round-trip keeps and what it rewrites.
 
-## Where do I report a bug?
+## How do I try the editor?
 
-Open an issue on [juanma-wp/juanma-floating-toc](https://github.com/juanma-wp/juanma-floating-toc/issues).
+Use **Edit this page**, then follow [Edit this page](about/edit-this-page.md).

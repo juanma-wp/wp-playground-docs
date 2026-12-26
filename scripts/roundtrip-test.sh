@@ -19,13 +19,21 @@ npx --yes "${CLI_PACKAGE}" run-blueprint \
 echo "===== Unchanged FAQ save (should be empty) ====="
 diff -u "${WORK}/output/roundtrip-faq-before.md" "${WORK}/output/roundtrip-faq-after.md" || true
 
-echo "===== Usage page after one sentence change ====="
+echo "===== First session page after one sentence change ====="
 diff -u "${WORK}/output/roundtrip-before.md" "${WORK}/output/roundtrip-after.md" || true
+
+echo "===== New page written under the parent folder ====="
+cat "${WORK}/output/roundtrip-new-page.txt"
+
+echo "===== Uploaded image copied into docs/assets ====="
+cat "${WORK}/output/roundtrip-asset.txt"
 
 mkdir -p "${ROOT}/output"
 cp "${WORK}/output/roundtrip-before.md" "${ROOT}/output/roundtrip-before.md"
 cp "${WORK}/output/roundtrip-after.md" "${ROOT}/output/roundtrip-after.md"
 diff -u "${WORK}/output/roundtrip-before.md" "${WORK}/output/roundtrip-after.md" > "${ROOT}/output/roundtrip.diff" || true
+cp "${WORK}/output/roundtrip-new-page.txt" "${ROOT}/output/roundtrip-new-page.txt"
+cp "${WORK}/output/roundtrip-asset.txt" "${ROOT}/output/roundtrip-asset.txt"
 
 echo "Wrote ${ROOT}/output/roundtrip.diff"
 rm -rf "${WORK}"

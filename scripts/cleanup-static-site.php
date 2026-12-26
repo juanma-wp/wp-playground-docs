@@ -131,7 +131,7 @@ function docs_cleanup_inject_edit_links( $site ) {
 		}
 		$path = $item->getPathname();
 		$html = file_get_contents( $path );
-		if ( false !== strpos( $html, '>Edit this page<' ) ) {
+		if ( false !== strpos( $html, 'class="docs-edit-link"' ) ) {
 			continue;
 		}
 		$relative = substr( $path, strlen( $site ) + 1 );
