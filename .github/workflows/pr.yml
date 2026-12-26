@@ -33,6 +33,6 @@ jobs:
   playground-preview:
     runs-on: ubuntu-latest
     steps:
-      - uses: WordPress/action-wp-playground-pr-preview@v1
+      - uses: WordPress/action-wp-playground-pr-preview@v4
         with:
           blueprint-url: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/blueprints/edit.json
