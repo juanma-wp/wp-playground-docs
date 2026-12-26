@@ -17,7 +17,14 @@ function playground_docs_enqueue_assets() {
 		'playground-docs',
 		get_template_directory_uri() . '/assets/docs.css',
 		array(),
-		'0.1.0'
+		'0.1.1'
+	);
+	wp_enqueue_script(
+		'playground-docs-nav',
+		get_template_directory_uri() . '/assets/nav.js',
+		array(),
+		'0.1.1',
+		true
 	);
 }
 
