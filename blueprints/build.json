@@ -16,7 +16,7 @@
 		},
 		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; switch_theme('playground-docs'); activate_plugin('docs-markdown/docs-markdown.php'); activate_plugin('stillpress/static-site-generator.php'); require '/install-site-plugins.php'; update_option('blogname', 'Lumen Desk'); update_option('blogdescription', 'Documentation'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules(); $exporter = new SSGWP_Static_Exporter(); $result = $exporter->export_to_directory('/output/site', array('url_mode' => 'relative', 'fetch_mode' => 'internal', 'copy_plugins' => true, 'generate_sitemap' => true, 'include_manifest' => false)); file_put_contents('/output/export-summary.json', json_encode($result));"
+			"code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; switch_theme('playground-docs'); activate_plugin('docs-markdown/docs-markdown.php'); activate_plugin('stillpress/static-site-generator.php'); define('DOCS_SITE_PLUGINS_STRICT', true); require '/install-site-plugins.php'; update_option('blogname', 'Lumen Desk'); update_option('blogdescription', 'Documentation'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules(); $exporter = new SSGWP_Static_Exporter(); $result = $exporter->export_to_directory('/output/site', array('url_mode' => 'relative', 'fetch_mode' => 'internal', 'copy_plugins' => true, 'generate_sitemap' => true, 'include_manifest' => false)); file_put_contents('/output/export-summary.json', json_encode($result));"
 		}
 	]
 }

@@ -42,6 +42,16 @@ jobs:
           name: markdown-roundtrip
           path: output/roundtrip.diff
 
+  edit-blueprint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run edit blueprint
+        run: bash scripts/test-edit-blueprint.sh
+
   playground-preview:
     runs-on: ubuntu-latest
     steps:

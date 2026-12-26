@@ -10,19 +10,24 @@
 		{
 			"step": "defineWpConfigConsts",
 			"consts": {
-				"DOCS_ROOT": "/docs"
+				"DOCS_ROOT": "/docs",
+				"WP_DEBUG": true,
+				"WP_DEBUG_LOG": true,
+				"WP_DEBUG_DISPLAY": true,
+				"WP_DISABLE_FATAL_ERROR_HANDLER": true
 			}
 		},
 		{
-			"step": "writeFiles",
-			"writeToPath": "/docs",
-			"filesTree": {
-				"resource": "git:directory",
-				"url": "https://github.com/juanma-wp/wp-playground-docs",
-				"ref": "main",
-				"refType": "branch",
-				"path": "docs"
-			}
+			"step": "unzip",
+			"zipFile": {
+				"resource": "url",
+				"url": "https://github.com/juanma-wp/wp-playground-docs/archive/refs/heads/main.zip"
+			},
+			"extractToPath": "/repo"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php $from = '/repo/wp-playground-docs-main/docs'; $to = '/docs'; $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } }"
 		},
 		{
 			"step": "installTheme",
@@ -53,6 +58,26 @@
 			}
 		},
 		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "url",
+				"url": "https://github.com/juanma-wp/juanma-floating-toc/releases/download/v1.0.3/juanma-floating-toc-1.0.3.zip"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "code-block-pro"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
 			"step": "writeFile",
 			"path": "/site-plugins.json",
 			"data": {
@@ -61,16 +86,8 @@
 			}
 		},
 		{
-			"step": "writeFile",
-			"path": "/install-site-plugins.php",
-			"data": {
-				"resource": "url",
-				"url": "https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/scripts/install-site-plugins.php"
-			}
-		},
-		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; require '/install-site-plugins.php'; update_option('blogname', 'Lumen Desk'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules();"
+			"code": "<?php require '/wordpress/wp-load.php'; try { if ( is_readable( '/site-plugins.json' ) ) { $config = json_decode( (string) file_get_contents( '/site-plugins.json' ), true ); if ( is_array( $config ) && ! empty( $config['plugins'] ) ) { foreach ( $config['plugins'] as $plugin ) { if ( empty( $plugin['options'] ) || ! is_array( $plugin['options'] ) ) { continue; } foreach ( $plugin['options'] as $option => $value ) { update_option( (string) $option, $value ); } } } } update_option( 'blogname', 'Lumen Desk' ); update_option( 'permalink_structure', '/%postname%/' ); docs_md_import(); flush_rewrite_rules(); } catch ( Throwable $e ) { echo 'Edit setup failed: ' . $e->getMessage(); throw $e; }"
 		}
 	]
 }
