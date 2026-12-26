@@ -53,8 +53,24 @@
 			}
 		},
 		{
+			"step": "writeFile",
+			"path": "/site-plugins.json",
+			"data": {
+				"resource": "url",
+				"url": "https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/site-plugins.json"
+			}
+		},
+		{
+			"step": "writeFile",
+			"path": "/install-site-plugins.php",
+			"data": {
+				"resource": "url",
+				"url": "https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/scripts/install-site-plugins.php"
+			}
+		},
+		{
 			"step": "runPHP",
-			"code": "<?php require '/wordpress/wp-load.php'; update_option('blogname', 'Lumen Desk'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules();"
+			"code": "<?php require '/wordpress/wp-load.php'; require '/install-site-plugins.php'; update_option('blogname', 'Lumen Desk'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules();"
 		}
 	]
 }

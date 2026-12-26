@@ -285,6 +285,11 @@
 		display: none;
 	}
 
+	body.docs-nav-open .aftoc-float {
+		visibility: hidden;
+		pointer-events: none;
+	}
+
 	body.docs-nav-open {
 		overflow: hidden;
 	}

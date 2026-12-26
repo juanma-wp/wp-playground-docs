@@ -3822,6 +3822,9 @@ final class SSGWP_Static_Exporter {
 	 * printed, producing static HTML without loadable CSS.
 	 */
 	private function reset_frontend_asset_state() {
+		$previous_scripts = isset( $GLOBALS['wp_scripts'] ) ? $GLOBALS['wp_scripts'] : null;
+		$previous_styles  = isset( $GLOBALS['wp_styles'] ) ? $GLOBALS['wp_styles'] : null;
+
 		if ( function_exists( 'wp_scripts' ) ) {
 			$GLOBALS['wp_scripts'] = null;
 			wp_scripts();
@@ -3830,6 +3833,46 @@ final class SSGWP_Static_Exporter {
 		if ( function_exists( 'wp_styles' ) ) {
 			$GLOBALS['wp_styles'] = null;
 			wp_styles();
+		}
+
+		// Block assets are registered on init. A fresh registry drops those
+		// handles, and wp_enqueue_style() ignores handles that are not registered.
+		$this->restore_registered_assets( $previous_scripts, $previous_styles );
+	}
+
+	/**
+	 * Copy registered scripts and styles onto the fresh frontend registries.
+	 *
+	 * @param WP_Scripts|null $previous_scripts Previous script registry.
+	 * @param WP_Styles|null  $previous_styles  Previous style registry.
+	 */
+	private function restore_registered_assets( $previous_scripts, $previous_styles ) {
+		if ( $previous_scripts instanceof WP_Scripts ) {
+			foreach ( $previous_scripts->registered as $handle => $script ) {
+				if ( wp_script_is( $handle, 'registered' ) ) {
+					continue;
+				}
+				wp_register_script( $handle, $script->src, $script->deps, $script->ver, $script->args );
+				if ( ! empty( $script->extra ) && is_array( $script->extra ) ) {
+					foreach ( $script->extra as $key => $value ) {
+						wp_script_add_data( $handle, $key, $value );
+					}
+				}
+			}
+		}
+
+		if ( $previous_styles instanceof WP_Styles ) {
+			foreach ( $previous_styles->registered as $handle => $style ) {
+				if ( wp_style_is( $handle, 'registered' ) ) {
+					continue;
+				}
+				wp_register_style( $handle, $style->src, $style->deps, $style->ver, $style->args );
+				if ( ! empty( $style->extra ) && is_array( $style->extra ) ) {
+					foreach ( $style->extra as $key => $value ) {
+						wp_style_add_data( $handle, $key, $value );
+					}
+				}
+			}
 		}
 	}
 

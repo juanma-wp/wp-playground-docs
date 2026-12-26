@@ -45,6 +45,26 @@ This repo instead uses `plugins/docs-markdown` and php-toolkit’s `MarkdownSour
 
 StillPress (`plugins/stillpress`) is vendored from `adamziel/wp-extensions` and does the static export. The theme started from `playground-docs` in `adamziel/playground-docs-workflow` and is now a standalone block theme.
 
+## Frontend plugins
+
+`site-plugins.json` lists optional frontend plugins. `blueprints/edit.json`, `blueprints/serve.json`, and `blueprints/build.json` all install from that file through `scripts/install-site-plugins.php`.
+
+Each entry needs a `slug` and a `source`:
+
+- `wordpress.org`: `{ "type": "wordpress.org", "slug": "plugin-slug" }`
+- GitHub: `{ "type": "github", "repo": "owner/name", "releaseZip": "https://github.com/owner/name/releases/download/v1.0.0/plugin.zip" }`
+- Zip URL: `{ "type": "zip", "url": "https://example.com/plugin.zip" }`
+
+`activate` defaults to true. `options` is a map of WordPress option names to values written after activation.
+
+A compatible plugin renders its public HTML while the page is built and ships static CSS and JavaScript.
+
+[Juanma Floating TOC](https://github.com/juanma-wp/juanma-floating-toc) is installed from the v1.0.3 release zip. It is enabled for pages, so docs pages with at least three `h2` headings get an in-page list and a floating copy. The docs sidebar stays the site navigation. On a narrow screen the floating copy is a corner button, and it hides while the hamburger drawer is open.
+
+[Code Block Pro](https://wordpress.org/plugins/code-block-pro/) is installed from wordpress.org. Fenced Markdown opens as `kevinbatdorf/code-block-pro` with the fence language. The default theme is GitHub Light, with line numbers and a copy button. Those settings are global. Saving writes a plain fence with the language, not a `docspress:block` comment. The CLI build highlights each fence with Shiki before import, and the static export keeps that HTML plus the plugin stylesheet and copy-button script.
+
+Plugins that need PHP on each request do not work on the published site: forms, AJAX, REST, comments, login, and search that calls a PHP endpoint. StillPress copies the active plugin assets into the export, and the cleanup script removes leftover PHP.
+
 ## Edit the docs
 
 ### In Playground
@@ -107,9 +127,12 @@ bash scripts/roundtrip-test.sh
 | `theme/` | Block theme: sidebar page list, mobile hamburger drawer, search mount, edit URL helper |
 | `plugins/docs-markdown/` | Import Markdown, write saves back to `.md` |
 | `plugins/stillpress/` | Vendored static exporter |
+| `site-plugins.json` | Frontend plugins installed in Playground and in the static export |
 | `blueprints/edit.json` | Browser Playground edit session |
 | `blueprints/build.json` | CLI static export |
 | `blueprints/serve.json` | Local Playground server |
+| `scripts/install-site-plugins.php` | Installs and configures `site-plugins.json` |
+| `scripts/highlight-code-blocks.mjs` | Pre-renders Markdown fences with Shiki for Code Block Pro |
 | `scripts/build-static-site.sh` | Export, cleanup, Pagefind, `.nojekyll` |
 | `.github/workflows/pages.yml` | Configure, build, and deploy Pages on push to `main` or manual dispatch |
 | `.github/workflows/pr.yml` | Build artifact, round-trip diff, Playground preview button |

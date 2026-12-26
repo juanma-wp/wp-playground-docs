@@ -1,0 +1,55 @@
+{
+	"plugins": [
+		{
+			"slug": "juanma-floating-toc",
+			"name": "Juanma Floating TOC",
+			"activate": true,
+			"source": {
+				"type": "github",
+				"repo": "juanma-wp/juanma-floating-toc",
+				"releaseZip": "https://github.com/juanma-wp/juanma-floating-toc/releases/download/v1.0.3/juanma-floating-toc-1.0.3.zip"
+			},
+			"options": {
+				"aftoc_settings": {
+					"min_sections": 3,
+					"max_level": 3,
+					"label": "",
+					"floating": true,
+					"hide_manual": true,
+					"post_types": ["page"],
+					"disable_css": false
+				}
+			}
+		},
+		{
+			"slug": "code-block-pro",
+			"name": "Code Block Pro",
+			"activate": true,
+			"source": {
+				"type": "wordpress.org",
+				"slug": "code-block-pro"
+			},
+			"options": {
+				"code_block_pro_settings": {
+					"previousTheme": "github-light",
+					"previousLineHeight": "1.5rem",
+					"previousFontFamily": "Code-Pro-JetBrains-Mono",
+					"previousFontSize": ".875rem",
+					"previousHeaderType": "none",
+					"previousFooterType": "none",
+					"previousClampFonts": false,
+					"previousDisablePadding": false,
+					"previousLineNumbers": true,
+					"previousHighlightingHover": false,
+					"previousCopyButton": true,
+					"previousCopyButtonType": "heroicons",
+					"previousCopyButtonString": "Copy",
+					"previousCopyButtonStringCopied": "Copied!",
+					"previousCopyButtonUseTextarea": true,
+					"previousTabSize": 2,
+					"previousUseTabs": false
+				}
+			}
+		}
+	]
+}

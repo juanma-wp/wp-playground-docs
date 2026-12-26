@@ -12,6 +12,7 @@ require_once ABSPATH . 'wp-admin/includes/image.php';
 
 switch_theme( 'playground-docs' );
 activate_plugin( 'docs-markdown/docs-markdown.php' );
+require '/scripts/install-site-plugins.php';
 docs_md_import();
 
 $report = array();
@@ -27,7 +28,7 @@ $edited = str_replace( 'What you should see', 'What the desk shows', $page->post
 wp_update_post(
 	array(
 		'ID'           => $page->ID,
-		'post_content' => $edited,
+		'post_content' => wp_slash( $edited ),
 	)
 );
 file_put_contents( '/output/roundtrip-before.md', $before );
@@ -38,7 +39,7 @@ $unchanged = file_get_contents( '/docs/faq.md' );
 wp_update_post(
 	array(
 		'ID'           => $faq->ID,
-		'post_content' => $faq->post_content,
+		'post_content' => wp_slash( $faq->post_content ),
 	)
 );
 file_put_contents( '/output/roundtrip-faq-after.md', file_get_contents( '/docs/faq.md' ) );
@@ -50,7 +51,7 @@ $new_id = wp_insert_post(
 	array(
 		'post_title'   => 'Shelf limits',
 		'post_name'    => 'shelf-limits',
-		'post_content' => '<!-- wp:paragraph --><p>A new sample page.</p><!-- /wp:paragraph -->',
+		'post_content' => wp_slash( '<!-- wp:paragraph --><p>A new sample page.</p><!-- /wp:paragraph -->' ),
 		'post_status'  => 'publish',
 		'post_type'    => 'page',
 		'post_parent'  => $parent ? $parent->ID : 0,
@@ -83,7 +84,7 @@ if ( empty( $upload['error'] ) ) {
 	wp_update_post(
 		array(
 			'ID'           => $new_id,
-			'post_content' => $img,
+			'post_content' => wp_slash( $img ),
 		)
 	);
 	$asset_report .= file_get_contents( '/docs/guides/writing/shelf-limits.md' );
@@ -96,7 +97,7 @@ $block_id = wp_insert_post(
 	array(
 		'post_title'   => 'Button sample',
 		'post_name'    => 'button-sample',
-		'post_content' => $buttons,
+		'post_content' => wp_slash( $buttons ),
 		'post_status'  => 'publish',
 		'post_type'    => 'page',
 	)
@@ -118,7 +119,7 @@ if ( $links_page ) {
 	wp_update_post(
 		array(
 			'ID'           => $links_page->ID,
-			'post_content' => $links_page->post_content,
+			'post_content' => wp_slash( $links_page->post_content ),
 		)
 	);
 }
@@ -133,7 +134,7 @@ if ( $callout_page ) {
 	wp_update_post(
 		array(
 			'ID'           => $callout_page->ID,
-			'post_content' => $callout_page->post_content,
+			'post_content' => wp_slash( $callout_page->post_content ),
 		)
 	);
 }
@@ -146,7 +147,7 @@ $delete_id = wp_insert_post(
 	array(
 		'post_title'   => 'Delete me',
 		'post_name'    => 'delete-me',
-		'post_content' => '<!-- wp:paragraph --><p>Temporary.</p><!-- /wp:paragraph -->',
+		'post_content' => wp_slash( '<!-- wp:paragraph --><p>Temporary.</p><!-- /wp:paragraph -->' ),
 		'post_status'  => 'publish',
 		'post_type'    => 'page',
 	)
@@ -159,7 +160,7 @@ $rename_id = wp_insert_post(
 	array(
 		'post_title'   => 'Rename me',
 		'post_name'    => 'rename-me',
-		'post_content' => '<!-- wp:paragraph --><p>Rename sample.</p><!-- /wp:paragraph -->',
+		'post_content' => wp_slash( '<!-- wp:paragraph --><p>Rename sample.</p><!-- /wp:paragraph -->' ),
 		'post_status'  => 'publish',
 		'post_type'    => 'page',
 	)
@@ -171,5 +172,37 @@ wp_update_post(
 	)
 );
 $report[] = ( ! file_exists( '/docs/rename-me.md' ) && is_readable( '/docs/renamed-page.md' ) ) ? 'PASS slug change renames markdown' : 'FAIL slug change renames markdown';
+
+$code_page = get_page_by_path( 'roundtrip-code' );
+$code_html = $code_page ? $code_page->post_content : '';
+$report[]  = ( false !== strpos( $code_html, 'kevinbatdorf/code-block-pro' ) && false !== strpos( $code_html, '"language":"javascript"' ) && false !== strpos( $code_html, '"language":"php"' ) && false !== strpos( $code_html, 'shiki' ) ) ? 'PASS code blocks import as Code Block Pro' : 'FAIL code blocks import as Code Block Pro';
+$code_before = file_get_contents( '/docs/roundtrip-code.md' );
+if ( $code_page ) {
+	wp_update_post(
+		array(
+			'ID'           => $code_page->ID,
+			'post_content' => wp_slash( $code_page->post_content ),
+		)
+	);
+}
+$code_after = file_get_contents( '/docs/roundtrip-code.md' );
+file_put_contents( '/output/roundtrip-code-before.md', $code_before );
+file_put_contents( '/output/roundtrip-code-after.md', $code_after );
+$report[] = ( $code_before === $code_after && false === strpos( $code_after, 'docspress:block' ) && false !== strpos( $code_after, '```js' ) && false !== strpos( $code_after, '```php' ) ) ? 'PASS code blocks unchanged save' : 'FAIL code blocks unchanged save';
+
+if ( $code_page ) {
+	$edited = str_replace( 'desk', 'shelf', $code_page->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $code_page->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$code_edited = file_get_contents( '/docs/roundtrip-code.md' );
+$report[]    = ( false !== strpos( $code_edited, '```js' ) && false !== strpos( $code_edited, "console.log('shelf');" ) && false === strpos( $code_edited, 'docspress:block' ) && false === strpos( $code_edited, 'kevinbatdorf' ) ) ? 'PASS edited code block stays a fence' : 'FAIL edited code block stays a fence';
+if ( false === strpos( $code_edited, "console.log('shelf');" ) ) {
+	file_put_contents( '/output/roundtrip-code-edited.md', $code_edited );
+}
 
 file_put_contents( '/output/roundtrip-assert.txt', implode( "\n", $report ) . "\n" );

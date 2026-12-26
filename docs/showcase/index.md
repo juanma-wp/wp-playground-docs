@@ -53,6 +53,8 @@ There is no dedicated admonition block. The supported callout is a blockquote wi
 
 ### Code blocks
 
+Fenced code opens in the editor as a Code Block Pro block. The fence language is kept. Theme, line numbers, and the copy button come from the site defaults, not from the Markdown. An unchanged save writes the same fence back.
+
 ```bash
 bash scripts/build-static-site.sh
 ```
