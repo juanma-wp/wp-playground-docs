@@ -139,13 +139,89 @@ Template:
 	min-width: 16rem;
 }
 
+.docs-nav-toggle {
+	display: none;
+}
+
+.docs-main pre,
+.docs-main .wp-block-code,
+.docs-main .wp-block-table,
+.docs-main table {
+	max-width: 100%;
+}
+
+.docs-main pre,
+.docs-main .wp-block-table {
+	overflow-x: auto;
+}
+
 @media (max-width: 800px) {
+	.docs-header,
+	.docs-shell,
+	.docs-footer {
+		padding-left: 1rem;
+		padding-right: 1rem;
+	}
+
+	.docs-header-tools {
+		width: 100%;
+	}
+
+	.docs-search {
+		min-width: 0;
+		width: 100%;
+		flex: 1 1 100%;
+	}
+
 	.docs-shell {
 		flex-wrap: wrap;
+		gap: 0.75rem;
 	}
 
 	.docs-sidebar {
 		flex-basis: 100%;
 		position: static;
+	}
+
+	.docs-nav-toggle {
+		display: inline-flex;
+		align-items: center;
+		width: 100%;
+		margin: 0;
+		padding: 0.65rem 0.8rem;
+		border: 1px solid #d6d3d1;
+		border-radius: 0.4rem;
+		background: #fff;
+		color: #1c1917;
+		font: inherit;
+	}
+
+	.docs-sidebar-label,
+	.docs-sidebar .wp-block-page-list {
+		display: none;
+	}
+
+	.docs-sidebar.is-open .docs-sidebar-label,
+	.docs-sidebar.is-open .wp-block-page-list {
+		display: block;
+	}
+
+	.docs-sidebar.is-open .wp-block-page-list {
+		margin-top: 0.75rem;
+	}
+
+	.docs-main,
+	.docs-main .wp-block-table,
+	.docs-main table {
+		min-width: 0;
+	}
+
+	.docs-main table {
+		width: max-content;
+		min-width: 100%;
+	}
+
+	.docs-pagination {
+		flex-wrap: wrap;
 	}
 }
