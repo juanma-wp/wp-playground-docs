@@ -23,6 +23,7 @@ if ( ! defined( 'DOCS_ROOT' ) ) {
 
 require_once __DIR__ . '/lib/autoload.php';
 require_once __DIR__ . '/includes/envelopes.php';
+require_once __DIR__ . '/includes/code-blocks.php';
 require_once __DIR__ . '/includes/lifecycle.php';
 require_once __DIR__ . '/includes/propose.php';
 
@@ -178,6 +179,7 @@ function docs_md_save_page( $post_id, $post ) {
 	docs_md_collect_uploaded_assets( $post->post_content );
 	$blocks = docs_md_blocks_to_relative_urls( $post->post_content, $relative );
 	$blocks = docs_md_prefer_original_hrefs( $blocks, $original, $relative );
+	$blocks = docs_md_code_block_pro_to_core( $blocks, $original );
 	$next   = docs_md_patch_markdown( $original, $blocks, $post, $relative );
 
 	docs_md_mkdir_for_file( $absolute );
@@ -321,6 +323,7 @@ function docs_md_parse_file( $absolute, $relative ) {
 
 	$blocks = $document->get_block_markup();
 	$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
+	$blocks = docs_md_blocks_to_code_block_pro( $blocks );
 
 	return array(
 		'relative' => $relative,
@@ -337,7 +340,7 @@ function docs_md_insert_page( array $parsed, $parent_id ) {
 		array(
 			'post_title'   => $parsed['title'],
 			'post_name'    => $parsed['slug'],
-			'post_content' => $parsed['blocks'],
+			'post_content' => wp_slash( $parsed['blocks'] ),
 			'post_status'  => 'publish',
 			'post_type'    => 'page',
 			'post_parent'  => (int) $parent_id,
@@ -416,7 +419,7 @@ function docs_md_markdown_or_blocks_to_blocks( $content, $post ) {
 	if ( $relative ) {
 		$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
 	}
-	return $blocks;
+	return docs_md_blocks_to_code_block_pro( $blocks );
 }
 
 function docs_md_patch_markdown( $original, $blocks, $post, $relative ) {

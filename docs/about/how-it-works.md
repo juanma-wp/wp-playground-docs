@@ -29,3 +29,23 @@ main -> Playground CLI -> StillPress -> Pagefind -> GitHub Pages
 ```
 
 The [Formatting reference](../showcase/index.md) records which Markdown survives a save.
+
+## Frontend plugins
+
+Optional frontend plugins are listed in `site-plugins.json`. The edit blueprint and the build blueprint both install that list, so the Playground preview matches the published site.
+
+A plugin fits this site when its public output is rendered while the page is built, and its CSS, JavaScript, and other assets are ordinary files. Juanma Floating TOC is one example: it adds the heading list while the page is rendered, then the floating copy runs in the browser from the exported stylesheet and script.
+
+Code Block Pro is the other example. A fenced block such as ` ```php ` opens in the editor as a Code Block Pro block with that language. The theme, line numbers, and copy button come from the site defaults. Saving writes a plain fence with the language again. The static export keeps the highlighted HTML, the stylesheet, and the copy-button script.
+
+These plugins do not fit a static GitHub Pages export, because the published site has no PHP:
+
+- Forms that post to WordPress
+- AJAX or REST requests
+- Comments
+- Login
+- Search that depends on a PHP endpoint
+
+The docs search on this site is Pagefind, which runs in the browser against the static export.
+
+To add a compatible plugin, add an entry to `site-plugins.json` with a slug, a source, and any options. The source can be a wordpress.org slug, a GitHub repository with a release zip, or a zip URL. Rebuild the site and check that the exported HTML still works with relative URLs under `/wp-playground-docs/`.

@@ -10,12 +10,21 @@ CLI_PACKAGE="${PLAYGROUND_CLI_PACKAGE:-@wp-playground/cli@latest}"
 rm -rf "${OUT}"
 mkdir -p "${SITE}"
 
+SHIKI_DIR="${ROOT}/.cache/shiki"
+if [ ! -d "${SHIKI_DIR}/node_modules/shiki" ]; then
+	npm install --prefix "${SHIKI_DIR}" shiki@0.14.7
+fi
+SHIKI_MODULE="${SHIKI_DIR}/node_modules/shiki" node "${ROOT}/scripts/highlight-code-blocks.mjs" "${ROOT}/docs" "${OUT}/code-highlights.json"
+
 npx --yes "${CLI_PACKAGE}" run-blueprint \
 	--blueprint="${ROOT}/blueprints/build.json" \
 	--mount="${ROOT}/docs:/docs" \
 	--mount="${ROOT}/theme:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
 	--mount="${ROOT}/plugins/stillpress:/wordpress/wp-content/plugins/stillpress" \
+	--mount="${ROOT}/site-plugins.json:/site-plugins.json" \
+	--mount="${ROOT}/scripts/install-site-plugins.php:/install-site-plugins.php" \
+	--mount="${OUT}/code-highlights.json:/code-highlights.json" \
 	--mount="${OUT}:/output" \
 	--login=false
 

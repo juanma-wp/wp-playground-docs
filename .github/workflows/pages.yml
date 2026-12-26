@@ -46,6 +46,15 @@ jobs:
           test -f output/site/index.html
           test -f output/site/.nojekyll
           test -d output/site/pagefind
+          test -f output/site/wp-content/plugins/juanma-floating-toc/assets/css/toc.css
+          test -f output/site/wp-content/plugins/juanma-floating-toc/assets/js/toc.js
+          grep -q 'aftoc' output/site/showcase/index.html
+          grep -q 'wp-block-kevinbatdorf-code-block-pro' output/site/showcase/index.html
+          grep -q 'class="shiki' output/site/showcase/index.html
+          grep -q 'code-block-pro-copy-button' output/site/showcase/index.html
+          test -f output/site/wp-content/plugins/code-block-pro/build/front/front.js
+          grep -q 'kevinbatdorf-code-block-pro-view-script' output/site/showcase/index.html
+          grep -q 'kevinbatdorf-code-block-pro-style' output/site/showcase/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: output/site

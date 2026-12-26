@@ -71,6 +71,7 @@ foreach ( array( 'wp-json', 'feed', 'comments', 'wp-admin' ) as $dir ) {
 	}
 }
 
+docs_cleanup_fix_code_block_pro_plugin_url( $site );
 docs_cleanup_inject_search( $site );
 docs_cleanup_inject_nav( $site );
 docs_cleanup_inject_doc_chrome( $site );
@@ -508,6 +509,39 @@ function docs_cleanup_copy_dir( $src, $dst ) {
 function wp_mkdir_p_fallback( $dir ) {
 	if ( ! is_dir( $dir ) ) {
 		mkdir( $dir, 0777, true );
+	}
+}
+
+/**
+ * StillPress rewrites a plugin directory URL to index.html. Code Block Pro
+ * loads fonts from pluginUrl, so that URL must stay a directory.
+ *
+ * @param string $site Export directory.
+ */
+function docs_cleanup_fix_code_block_pro_plugin_url( $site ) {
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $site, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $item ) {
+		if ( ! $item->isFile() || 'html' !== strtolower( $item->getExtension() ) ) {
+			continue;
+		}
+		$path     = $item->getPathname();
+		$original = file_get_contents( $path );
+		$updated  = str_replace(
+			array(
+				'wp-content/plugins/code-block-pro/index.html',
+				'wp-content\\/plugins\\/code-block-pro\\/index.html',
+			),
+			array(
+				'wp-content/plugins/code-block-pro/',
+				'wp-content\\/plugins\\/code-block-pro\\/',
+			),
+			$original
+		);
+		if ( $updated !== $original ) {
+			file_put_contents( $path, $updated );
+		}
 	}
 }
 
