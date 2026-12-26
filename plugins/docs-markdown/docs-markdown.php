@@ -78,6 +78,13 @@ function docs_md_import() {
 
 	$GLOBALS['docs_md_importing'] = true;
 
+	// Blueprint imports run before a logged-in user exists. KSES would otherwise
+	// strip Code Block Pro styles and SVG from the saved block HTML.
+	$restore_kses = ! current_user_can( 'unfiltered_html' );
+	if ( $restore_kses ) {
+		kses_remove_filters();
+	}
+
 	docs_md_copy_assets();
 	docs_md_delete_imported_pages();
 	docs_md_delete_default_posts();
@@ -132,6 +139,9 @@ function docs_md_import() {
 	}
 
 	update_option( DOCS_MD_READY_OPTION, 1 );
+	if ( $restore_kses ) {
+		kses_init();
+	}
 	$GLOBALS['docs_md_importing'] = false;
 	return true;
 }
