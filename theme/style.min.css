@@ -14,21 +14,37 @@ Template:
 */
 
 /* Layout lives here so WordPress always enqueues it with the theme stylesheet. */
+.docs-header,
+.docs-shell,
+.docs-footer {
+	box-sizing: border-box;
+	width: min(72rem, 100%);
+	margin-left: auto;
+	margin-right: auto;
+	padding-left: 1.5rem;
+	padding-right: 1.5rem;
+}
+
 .docs-header {
-	padding: 1rem 0 1.25rem;
+	padding-top: 1rem;
+	padding-bottom: 1.25rem;
 	border-bottom: 1px solid #e7e5e4;
 	margin-bottom: 1.5rem;
 }
 
 .docs-shell {
-	gap: 2rem;
+	gap: 2.25rem;
 	align-items: flex-start;
 }
 
 .docs-sidebar {
-	flex: 0 0 16rem;
+	flex: 0 0 16.5rem;
 	position: sticky;
 	top: 1rem;
+	max-height: calc(100vh - 2rem);
+	overflow: auto;
+	padding: 0.15rem 1.15rem 1.25rem 0;
+	border-right: 1px solid #e7e5e4;
 }
 
 .docs-sidebar-label {
@@ -36,16 +52,42 @@ Template:
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	color: #57534e;
-	margin-bottom: 0.5rem;
+	margin: 0 0 0.65rem;
 }
 
-.docs-sidebar .wp-block-page-list {
+.docs-sidebar .wp-block-page-list,
+.docs-sidebar .wp-block-page-list ul,
+.docs-sidebar .wp-block-navigation__submenu-container {
 	list-style: none;
 	padding-left: 0;
+	margin: 0;
 }
 
-.docs-sidebar .wp-block-page-list a {
+.docs-sidebar .wp-block-page-list ul,
+.docs-sidebar .wp-block-navigation__submenu-container {
+	margin: 0.1rem 0 0.35rem;
+	padding-left: 0.8rem;
+}
+
+.docs-sidebar .wp-block-page-list li {
+	margin: 0;
+	list-style: none;
+}
+
+.docs-sidebar .wp-block-page-list a,
+.docs-sidebar .wp-block-pages-list__item__link {
+	display: block;
+	padding: 0.22rem 0.45rem;
+	border-radius: 0.3rem;
 	text-decoration: none;
+	line-height: 1.35;
+}
+
+.docs-sidebar .current-menu-item > a,
+.docs-sidebar a[aria-current="page"] {
+	background: #e4f0eb;
+	color: #0f6e56;
+	font-weight: 650;
 }
 
 .docs-main {
@@ -192,6 +234,10 @@ Template:
 	.docs-sidebar {
 		flex-basis: 100%;
 		position: static;
+		max-height: none;
+		overflow: visible;
+		padding: 0;
+		border-right: 0;
 	}
 
 	html.docs-js .docs-nav-toggle,
@@ -226,6 +272,7 @@ Template:
 		z-index: 40;
 		flex: none;
 		width: min(20rem, 86vw);
+		max-height: none;
 		padding: 1rem;
 		overflow: auto;
 		background: #fafaf9;
