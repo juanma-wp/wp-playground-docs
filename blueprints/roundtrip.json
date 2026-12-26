@@ -1,0 +1,20 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"login": true,
+	"preferredVersions": {
+		"wp": "latest",
+		"php": "8.3"
+	},
+	"steps": [
+		{
+			"step": "defineWpConfigConsts",
+			"consts": {
+				"DOCS_ROOT": "/docs"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; switch_theme('playground-docs'); activate_plugin('docs-markdown/docs-markdown.php'); docs_md_import(); $page = get_page_by_path('getting-started/first-session'); if (!$page) { file_put_contents('/output/roundtrip-error.txt', 'first-session page missing'); return; } $before = file_get_contents('/docs/getting-started/first-session.md'); $edited = str_replace('What you should see', 'What the desk shows', $page->post_content); wp_update_post(array('ID' => $page->ID, 'post_content' => $edited)); file_put_contents('/output/roundtrip-before.md', $before); file_put_contents('/output/roundtrip-after.md', file_get_contents('/docs/getting-started/first-session.md')); $faq = get_page_by_path('faq'); $unchanged = file_get_contents('/docs/faq.md'); wp_update_post(array('ID' => $faq->ID, 'post_content' => $faq->post_content)); file_put_contents('/output/roundtrip-faq-after.md', file_get_contents('/docs/faq.md')); file_put_contents('/output/roundtrip-faq-before.md', $unchanged); $parent = get_page_by_path('guides/writing'); $new_id = wp_insert_post(array('post_title' => 'Shelf limits', 'post_name' => 'shelf-limits', 'post_content' => '<!-- wp:paragraph --><p>A new sample page.</p><!-- /wp:paragraph -->', 'post_status' => 'publish', 'post_type' => 'page', 'post_parent' => $parent ? $parent->ID : 0)); $report = 'new_id=' . $new_id . \"\\n\"; $report .= 'path_meta=' . get_post_meta($new_id, '_docs_md_path', true) . \"\\n\"; $report .= 'file_exists=' . (is_readable('/docs/guides/writing/shelf-limits.md') ? 'yes' : 'no') . \"\\n\"; if (is_readable('/docs/guides/writing/shelf-limits.md')) { $report .= file_get_contents('/docs/guides/writing/shelf-limits.md'); } file_put_contents('/output/roundtrip-new-page.txt', $report); $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='); $upload = wp_upload_bits('desk-note.png', null, $png); $asset_report = 'upload_error=' . $upload['error'] . \"\\n\"; if (empty($upload['error'])) { $attach_id = wp_insert_attachment(array('post_mime_type' => 'image/png', 'post_title' => 'desk-note', 'post_status' => 'inherit'), $upload['file']); docs_md_store_uploaded_asset($attach_id); $asset_report .= 'asset_copied=' . (is_readable('/docs/assets/desk-note.png') ? 'yes' : 'no') . \"\\n\"; $img = '<!-- wp:image --><figure class=\"wp-block-image size-full\"><img alt=\"Desk note\" src=\"' . esc_url($upload['url']) . '\"/></figure><!-- /wp:image -->'; wp_update_post(array('ID' => $new_id, 'post_content' => $img)); $asset_report .= file_get_contents('/docs/guides/writing/shelf-limits.md'); } file_put_contents('/output/roundtrip-asset.txt', $asset_report);"
+		}
+	]
+}

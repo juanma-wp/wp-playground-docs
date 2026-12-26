@@ -1,0 +1,61 @@
+name: Deploy documentation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Configure GitHub Pages
+        id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Report Pages configuration
+        run: |
+          echo "configure-pages outcome: ${{ steps.pages.outcome }}"
+          echo "base_url: ${{ steps.pages.outputs.base_url }}"
+          echo "base_path: ${{ steps.pages.outputs.base_path }}"
+          echo "Expected project Pages path: /wp-playground-docs/"
+          if [ "${{ steps.pages.outcome }}" != "success" ]; then
+            echo "::warning::GitHub Pages could not be configured or enabled with the workflow token. Enable Pages with source GitHub Actions, then re-run this workflow."
+          elif [ -n "${{ steps.pages.outputs.base_path }}" ] && [ "${{ steps.pages.outputs.base_path }}" != "/wp-playground-docs" ]; then
+            echo "::warning::Pages base path is ${{ steps.pages.outputs.base_path }}, expected /wp-playground-docs."
+          fi
+      - name: Build static site
+        run: bash scripts/build-static-site.sh
+      - name: Check static export
+        run: |
+          test -f output/site/index.html
+          test -f output/site/.nojekyll
+          test -d output/site/pagefind
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: output/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

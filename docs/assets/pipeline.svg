@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="180" viewBox="0 0 960 180" role="img" aria-label="Pipeline from Markdown files to GitHub Pages">
+  <rect width="960" height="180" fill="#f7f4ee"/>
+  <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" text-anchor="middle">
+    <rect x="20" y="50" width="150" height="80" rx="10" fill="#1c1917"/>
+    <text x="95" y="96" fill="#f5f5f4">docs/*.md</text>
+    <rect x="210" y="50" width="160" height="80" rx="10" fill="#0f6e56"/>
+    <text x="290" y="88" fill="#f5f5f4">Playground</text>
+    <text x="290" y="112" fill="#d1fae5">block editor</text>
+    <rect x="410" y="50" width="150" height="80" rx="10" fill="#1c1917"/>
+    <text x="485" y="96" fill="#f5f5f4">Pull request</text>
+    <rect x="600" y="50" width="150" height="80" rx="10" fill="#0f6e56"/>
+    <text x="675" y="88" fill="#f5f5f4">StillPress</text>
+    <text x="675" y="112" fill="#d1fae5">static HTML</text>
+    <rect x="790" y="50" width="150" height="80" rx="10" fill="#1c1917"/>
+    <text x="865" y="96" fill="#f5f5f4">GitHub Pages</text>
+  </g>
+  <g stroke="#a8a29e" stroke-width="3" fill="none">
+    <path d="M170 90 H210"/>
+    <path d="M370 90 H410"/>
+    <path d="M560 90 H600"/>
+    <path d="M750 90 H790"/>
+  </g>
+</svg>

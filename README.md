@@ -1,1 +1,161 @@
 # wp-playground-docs
+
+Reference prototype for a documentation site whose source is Markdown, whose editor and renderer are WordPress, and whose published form is static HTML on GitHub Pages.
+
+The sample handbook describes **Lumen Desk**, a fictional WordPress plugin. It is dummy content. The workflow around it is real.
+
+Published site: [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/)
+
+## Architecture
+
+```text
+docs/*.md  --import-->  WordPress pages  --StillPress-->  static HTML
+     ^                      |
+     |                      | block editor save
+     +---- MarkdownSourceDocument patch ----+
+```
+
+1. **Source.** Each page is a Markdown file with YAML frontmatter: `title`, `order`, `slug`. Folders are the hierarchy. `index.md` is the folder page. Images live in `docs/assets/`.
+2. **Edit.** “Edit this page” opens one page in Playground. “Edit the docs” opens the Pages list with every Markdown page loaded, ready to edit or add content. Both use `blueprints/edit.json` and the same GitHub export parameters, so the result is a pull request that contains only `/docs`.
+3. **Build.** On push to `main`, or when run by hand, GitHub Actions configures Pages, runs Playground CLI with `blueprints/build.json`, imports `docs/`, renders the block theme, exports static HTML with relative URLs, runs Pagefind, and deploys with `actions/upload-pages-artifact` and `actions/deploy-pages`.
+
+The published HTML is what the block theme rendered. Relative URLs let the same export work at `/` and under `/wp-playground-docs/`.
+
+## Sample content
+
+The handbook is arranged to show the prototype:
+
+- Getting started, guides, reference, FAQ, a formatting reference, and an about section.
+- Three folder levels, for example `guides/writing/focus-mode.md`.
+- Sidebar order from the `order` frontmatter field.
+- Code blocks, tables, lists, quotes, local SVG images, and internal links.
+
+Start with [docs/index.md](docs/index.md) or the [formatting reference](docs/showcase/index.md).
+
+## What was tried
+
+`adamziel/wp-extensions` `markdown-editor` maps `.md` files onto `wp_posts` through a PHP.wasm SQLite extension. It was not used here:
+
+- Frontmatter must be `key = value`, not YAML `title:`.
+- Filenames need numeric IDs.
+- It needs PHP 8.4, Node with JSPI, and a custom `php-extension` that Playground asks the visitor to approve.
+- Saves rewrite frontmatter to `post_title` / `post_name` and can emit noisy diffs.
+
+This repo instead uses `plugins/docs-markdown` and php-toolkit’s `MarkdownSourceDocument`. Unchanged blocks are copied from the original Markdown bytes. Changed blocks are rewritten.
+
+StillPress (`plugins/stillpress`) is vendored from `adamziel/wp-extensions` and does the static export. The theme started from `playground-docs` in `adamziel/playground-docs-workflow` and is now a standalone block theme.
+
+## Edit the docs
+
+### In Playground
+
+On the published site, click **Edit this page** for the current page, or **Edit the docs** in the header to open the Pages list. Both open a URL of this form:
+
+```text
+https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/blueprints/edit.json
+  &storage=temp
+  &gh-ensure-auth=yes
+  &ghexport-repo-url=https://github.com/juanma-wp/wp-playground-docs
+  &ghexport-content-type=custom-paths
+  &ghexport-playground-root=/docs
+  &ghexport-repo-root=/docs
+  &ghexport-path=.
+  &ghexport-pr-action=create
+```
+
+The blueprint URL points at `main`. Until this prototype is merged, that raw URL returns 404. After merge, Playground can download it.
+
+Then:
+
+1. Approve GitHub auth if Playground asks.
+2. Open **Pages**, edit a page in the block editor, and save.
+3. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
+4. Use Playground’s **Export to GitHub** control. The query parameters pre-fill a pull request whose paths are under `docs/`.
+
+Exporting that pull request needs a GitHub account that can open pull requests on this repository. If the account cannot write to the repository, Playground may fall back to a fork and open the pull request from there, when the signed-in account is allowed to create that fork. A fork pull request is not the same as a branch on `juanma-wp/wp-playground-docs`.
+
+The blueprint loads repository files from `main` with `git:directory`. A pull request preview of unmerged docs needs the blueprint `ref` values pointed at that branch.
+
+### Locally
+
+Needs Node 24:
+
+```bash
+bash scripts/serve-local.sh
+```
+
+Then open http://127.0.0.1:9400/. Playground may answer the first request with a login redirect; follow it with cookies.
+
+Build the static site:
+
+```bash
+bash scripts/build-static-site.sh
+python3 -m http.server 8080 --directory output/site
+```
+
+Round-trip check:
+
+```bash
+bash scripts/roundtrip-test.sh
+```
+
+## Repository layout
+
+| Path | Role |
+| --- | --- |
+| `docs/` | Markdown source and `docs/assets/` |
+| `theme/` | Block theme: sidebar page list, search mount, edit URL helper |
+| `plugins/docs-markdown/` | Import Markdown, write saves back to `.md` |
+| `plugins/stillpress/` | Vendored static exporter |
+| `blueprints/edit.json` | Browser Playground edit session |
+| `blueprints/build.json` | CLI static export |
+| `blueprints/serve.json` | Local Playground server |
+| `scripts/build-static-site.sh` | Export, cleanup, Pagefind, `.nojekyll` |
+| `.github/workflows/pages.yml` | Configure, build, and deploy Pages on push to `main` or manual dispatch |
+| `.github/workflows/pr.yml` | Build artifact, round-trip diff, Playground preview button |
+
+## Round-trip fidelity
+
+The round-trip test imports `docs/`, changes one heading in the First session page through `wp_update_post`, and diffs the Markdown file. It also publishes a new child page and checks that `docs/guides/writing/shelf-limits.md` is written with `title` and `order`. A PNG upload is copied to `docs/assets/` and referenced relatively. WordPress rejected an SVG upload in that test, so SVG files already in `docs/assets/` render, while a new editor upload should be a format WordPress allows, such as PNG.
+
+An unchanged save of a page with only ordinary Markdown should leave the file byte-identical. A one-line edit should change only that line when the surrounding blocks stay unchanged.
+
+Known lossy cases are listed on the [formatting reference](docs/showcase/index.md). In short:
+
+- Footnotes stay literal text. Task lists are not imported as checkboxes.
+- `:::note` and `> [!NOTE]` are not first-class callouts. Use a blockquote with a bold label.
+- Editing one block can rewrite nearby syntax: ordered list numbers, blockquote markers, table padding, and blank lines.
+- A changed image or link block is serialized again. Relative URLs are restored when the rewrite succeeds.
+- Renaming a page slug updates frontmatter and does not rename the `.md` file.
+- Creating and publishing a new page writes a new `.md` file. The filename is the page slug. The folder follows the parent page: a child of the Writing index is written under `docs/guides/writing/`. Frontmatter includes `title`, `order`, and `slug`.
+- An image uploaded in the editor is copied to `docs/assets/` when the page is saved, and the Markdown reference is rewritten to a relative `assets/` path when that copy succeeds.
+- Deleting a page does not delete the file.
+
+## Static export and Pages
+
+StillPress exports relative URLs, which is what makes the site work under `/wp-playground-docs/`. The cleanup script:
+
+- deletes leftover PHP from the export
+- copies `docs/assets/` to `docs-assets/`
+- injects Pagefind UI tags with a relative prefix
+- injects the **Edit this page** link if the export omitted it
+
+The Pages workflow writes `.nojekyll` into the artifact.
+
+`actions/configure-pages` runs with `enablement: true`. The default workflow token often cannot create a Pages site. That step is allowed to fail so the static build still runs. The deploy step still needs Pages to be enabled with source **GitHub Actions**.
+
+## Manual steps
+
+1. GitHub Pages is enabled for this repository, with source **GitHub Actions** and URL [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/). The deploy workflow runs after this pull request is merged to `main`.
+2. Set the repository homepage to [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/) if it is still empty. This environment can read the repository but cannot change that setting.
+3. Merge this pull request to `main` before using **Edit this page** from the published site. The edit blueprint is loaded from `main`.
+4. After merge, the Pages workflow runs on `main`. It can also be started by hand with **workflow_dispatch**.
+5. The first Playground edit session needs a GitHub login with permission to open a pull request on this repository.
+
+## License
+
+Vendored pieces keep their upstream licenses:
+
+- StillPress: GPL-2.0-or-later, Adam Zielinski, `adamziel/wp-extensions`
+- php-toolkit Markdown stack: GPL-2.0-or-later, WordPress/php-toolkit
+- Theme adapted from `adamziel/playground-docs-workflow`, GPL-2.0-or-later
