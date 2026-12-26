@@ -75,6 +75,7 @@ docs_cleanup_inject_search( $site );
 docs_cleanup_inject_nav( $site );
 docs_cleanup_inject_doc_chrome( $site );
 docs_cleanup_inject_edit_links( $site );
+docs_cleanup_rewrite_header_edit_links( $site );
 
 $assets_src = dirname( __DIR__ ) . '/docs/assets';
 $assets_dst = $site . '/docs-assets';
@@ -101,6 +102,7 @@ function docs_cleanup_edit_url( $markdown_path ) {
 		'ghexport-pr-action'         => 'create',
 		'ghexport-commit-message'    => 'Docs: update ' . $markdown_path,
 		'ghexport-allow-include-zip' => 'no',
+		'url'                        => '/wp-admin/?docs_md_edit=' . $markdown_path,
 	);
 	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
 }
@@ -304,6 +306,32 @@ function docs_cleanup_crumbs( $relative, $entries ) {
 		$parent = docs_cleanup_parent_markdown( $parent );
 	}
 	return $crumbs;
+}
+
+function docs_cleanup_rewrite_header_edit_links( $site ) {
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $site, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $item ) {
+		if ( ! $item->isFile() || 'html' !== strtolower( $item->getExtension() ) ) {
+			continue;
+		}
+		$path     = $item->getPathname();
+		$html     = file_get_contents( $path );
+		$relative = substr( $path, strlen( $site ) + 1 );
+		$markdown = docs_cleanup_html_to_markdown_path( $relative );
+		if ( '' === $markdown || false === strpos( $html, 'docs-edit-docs' ) ) {
+			continue;
+		}
+		$href = htmlspecialchars( docs_cleanup_edit_url( $markdown ), ENT_QUOTES );
+		$html = preg_replace(
+			'#(<a class="docs-edit-docs" href=")[^"]+(">)[^<]*(</a>)#',
+			'$1' . $href . '$2Edit this page$3',
+			$html,
+			1
+		);
+		file_put_contents( $path, $html );
+	}
 }
 
 function docs_cleanup_inject_edit_links( $site ) {

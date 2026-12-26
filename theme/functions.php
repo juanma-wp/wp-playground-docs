@@ -12,6 +12,35 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+add_filter( 'render_block', 'playground_docs_rewrite_header_edit_link', 15, 2 );
+/**
+ * Point the header edit link at the current page in the block editor.
+ *
+ * @param string $content Block HTML.
+ * @param array  $block   Parsed block.
+ * @return string
+ */
+function playground_docs_rewrite_header_edit_link( $content, $block ) {
+	if ( false === strpos( $content, 'docs-edit-docs' ) ) {
+		return $content;
+	}
+	$post_id = get_the_ID();
+	if ( ! $post_id || 'page' !== get_post_type( $post_id ) || ! function_exists( 'docs_md_page_markdown_path' ) ) {
+		return $content;
+	}
+	$path = docs_md_page_markdown_path( $post_id );
+	if ( ! $path ) {
+		return $content;
+	}
+	$url = playground_docs_edit_url( $path );
+	return preg_replace(
+		'#(<a class="docs-edit-docs" href=")[^"]+(">)[^<]*(</a>)#',
+		'$1' . esc_url( $url ) . '$2Edit this page$3',
+		$content,
+		1
+	);
+}
+
 add_filter( 'render_block', 'playground_docs_wrap_doc_chrome', 20, 2 );
 /**
  * Add breadcrumbs before the page body and previous/next links after it.
@@ -135,13 +164,13 @@ function playground_docs_enqueue_assets() {
 		'playground-docs',
 		get_template_directory_uri() . '/assets/docs.css',
 		array(),
-		'0.1.2'
+		'0.1.3'
 	);
 	wp_enqueue_script(
 		'playground-docs-nav',
 		get_template_directory_uri() . '/assets/nav.js',
 		array(),
-		'0.1.2',
+		'0.1.3',
 		true
 	);
 }
@@ -166,7 +195,7 @@ function playground_docs_edit_url( $markdown_path ) {
 		'ghexport-path'              => '.',
 		'ghexport-pr-action'         => 'create',
 		'ghexport-commit-message'    => $markdown_path ? 'Docs: update ' . $markdown_path : 'Docs: update documentation',
-		'url'                        => '/wp-admin/edit.php?post_type=page',
+		'url'                        => $markdown_path ? '/wp-admin/?docs_md_edit=' . rawurlencode( $markdown_path ) : '/wp-admin/edit.php?post_type=page',
 		'ghexport-allow-include-zip' => 'no',
 	);
 

@@ -16,7 +16,7 @@ docs/*.md  --import-->  WordPress pages  --StillPress-->  static HTML
 ```
 
 1. **Source.** Each page is a Markdown file with YAML frontmatter: `title`, `order`, `slug`. Folders are the hierarchy. `index.md` is the folder page. Images live in `docs/assets/`.
-2. **Edit.** “Edit this page” opens one page in Playground. “Edit the docs” opens the Pages list with every Markdown page loaded, ready to edit or add content. Both use `blueprints/edit.json` and the same GitHub export parameters, so the result is a pull request that contains only `/docs`.
+2. **Edit.** “Edit this page” opens the current page in Playground’s block editor. After saving, “Propose these changes” opens Playground’s Export to GitHub window. Both use `blueprints/edit.json` and the same GitHub export parameters, so the result is a pull request that contains only `/docs`.
 3. **Build.** On push to `main`, or when run by hand, GitHub Actions configures Pages, runs Playground CLI with `blueprints/build.json`, imports `docs/`, renders the block theme, exports static HTML with relative URLs, runs Pagefind, and deploys with `actions/upload-pages-artifact` and `actions/deploy-pages`.
 
 The published HTML is what the block theme rendered. Relative URLs let the same export work at `/` and under `/wp-playground-docs/`.
@@ -49,7 +49,7 @@ StillPress (`plugins/stillpress`) is vendored from `adamziel/wp-extensions` and 
 
 ### In Playground
 
-On the published site, click **Edit this page** for the current page, or **Edit the docs** in the header to open the Pages list. Both open a URL of this form:
+On the published site, click **Edit this page**. The header link and the footer link open the current page in the block editor. The URL looks like this:
 
 ```text
 https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/blueprints/edit.json
@@ -68,9 +68,9 @@ The blueprint URL points at `main`. Until this prototype is merged, that raw URL
 Then:
 
 1. Approve GitHub auth if Playground asks.
-2. Open **Pages**, edit a page in the block editor, and save.
+2. Edit the current page in the block editor and save.
 3. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
-4. Use Playground’s **Export to GitHub** control. The query parameters pre-fill a pull request whose paths are under `docs/`.
+4. Click **Propose these changes**, then **Open Export to GitHub**. You can also open the Playground Dock, click **Export**, then **Export to GitHub**. The query parameters pre-fill a pull request whose paths are under `docs/`. Click **Create pull request**.
 
 Exporting that pull request needs a GitHub account that can open pull requests on this repository. If the account cannot write to the repository, Playground may fall back to a fork and open the pull request from there, when the signed-in account is allowed to create that fork. A fork pull request is not the same as a branch on `juanma-wp/wp-playground-docs`.
 
