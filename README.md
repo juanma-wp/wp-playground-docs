@@ -123,13 +123,16 @@ An unchanged save of a page with only ordinary Markdown should leave the file by
 Known lossy cases are listed on the [formatting reference](docs/showcase/index.md). In short:
 
 - Footnotes stay literal text. Task lists are not imported as checkboxes.
-- `:::note` and `> [!NOTE]` are not first-class callouts. Use a blockquote with a bold label.
+- `:::note` is not a first-class callout. A `> [!NOTE]` alert imports as a blockquote, and an unchanged save keeps the marker.
+- A block with no Markdown form is saved as a `docspress:block` comment and restored on the next import.
 - Editing one block can rewrite nearby syntax: ordered list numbers, blockquote markers, table padding, and blank lines.
 - A changed image or link block is serialized again. Relative URLs are restored when the rewrite succeeds.
-- Renaming a page slug updates frontmatter and does not rename the `.md` file.
+- Renaming a page slug or changing its parent renames or moves the `.md` file. A folder `index.md` is left in place and the editor shows a warning.
+- Deleting a page deletes its `.md` file.
 - Creating and publishing a new page writes a new `.md` file. The filename is the page slug. The folder follows the parent page: a child of the Writing index is written under `docs/guides/writing/`. Frontmatter includes `title`, `order`, and `slug`.
 - An image uploaded in the editor is copied to `docs/assets/` when the page is saved, and the Markdown reference is rewritten to a relative `assets/` path when that copy succeeds.
-- Deleting a page does not delete the file.
+- The static export includes `llms.txt` and a Markdown copy next to each HTML page.
+- Each page shows breadcrumbs and previous/next links from the page hierarchy and `menu_order`.
 
 ## Static export and Pages
 
@@ -139,6 +142,7 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 - copies `docs/assets/` to `docs-assets/`
 - injects Pagefind UI tags with a relative prefix
 - injects the **Edit this page** link if the export omitted it
+- writes `llms.txt` and a Markdown copy beside each exported HTML page
 
 The Pages workflow writes `.nojekyll` into the artifact.
 
@@ -159,3 +163,6 @@ Vendored pieces keep their upstream licenses:
 - StillPress: GPL-2.0-or-later, Adam Zielinski, `adamziel/wp-extensions`
 - php-toolkit Markdown stack: GPL-2.0-or-later, WordPress/php-toolkit
 - Theme adapted from `adamziel/playground-docs-workflow`, GPL-2.0-or-later
+- Previous/next navigation and the static `llms.txt` export follow ideas from the DocsPress theme and blocks plugin, both GPL-2.0-or-later. The PHP here is a separate implementation. DocsPress `src/` is GPL-3.0 and was not copied.
+
+The repository license is GPL-2.0-or-later. See [LICENSE](LICENSE).

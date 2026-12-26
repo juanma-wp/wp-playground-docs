@@ -22,7 +22,8 @@ Use [Edit the docs](https://playground.wordpress.net/?blueprint-url=https%3A%2F%
 2. Playground CLI imports `docs/` and renders the block theme.
 3. StillPress exports static HTML with relative URLs.
 4. Pagefind builds the search index.
-5. GitHub Pages publishes the artifact at `/wp-playground-docs/`.
+5. The export writes `llms.txt` and a Markdown copy next to each HTML page.
+6. GitHub Pages publishes the artifact at `/wp-playground-docs/`.
 
 ```text
 docs/*.md -> Playground block editor -> pull request
