@@ -104,7 +104,7 @@ bash scripts/roundtrip-test.sh
 | Path | Role |
 | --- | --- |
 | `docs/` | Markdown source and `docs/assets/` |
-| `theme/` | Block theme: sidebar page list, search mount, edit URL helper |
+| `theme/` | Block theme: sidebar page list, mobile hamburger drawer, search mount, edit URL helper |
 | `plugins/docs-markdown/` | Import Markdown, write saves back to `.md` |
 | `plugins/stillpress/` | Vendored static exporter |
 | `blueprints/edit.json` | Browser Playground edit session |
