@@ -1,0 +1,21 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"landingPage": "/",
+	"login": true,
+	"preferredVersions": {
+		"wp": "latest",
+		"php": "8.3"
+	},
+	"steps": [
+		{
+			"step": "defineWpConfigConsts",
+			"consts": {
+				"DOCS_ROOT": "/docs"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; switch_theme('playground-docs'); activate_plugin('docs-markdown/docs-markdown.php'); update_option('blogname', 'Juanma Floating TOC'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules();"
+		}
+	]
+}

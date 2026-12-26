@@ -1,0 +1,115 @@
+/*
+Theme Name: Playground Docs
+Theme URI: https://github.com/juanma-wp/wp-playground-docs
+Author: juanma-wp
+Description: Block theme for Markdown documentation rendered by WordPress and published as static HTML. Adapted from adamziel/playground-docs-workflow.
+Requires at least: 6.5
+Tested up to: 6.8
+Requires PHP: 7.4
+Version: 0.1.0
+License: GNU General Public License v2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: playground-docs
+Template:
+*/
+
+/* Layout lives here so WordPress always enqueues it with the theme stylesheet. */
+.docs-header {
+	padding: 1rem 0 1.25rem;
+	border-bottom: 1px solid #e7e5e4;
+	margin-bottom: 1.5rem;
+}
+
+.docs-shell {
+	gap: 2rem;
+	align-items: flex-start;
+}
+
+.docs-sidebar {
+	flex: 0 0 16rem;
+	position: sticky;
+	top: 1rem;
+}
+
+.docs-sidebar-label {
+	font-size: 0.8rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: #57534e;
+	margin-bottom: 0.5rem;
+}
+
+.docs-sidebar .wp-block-page-list {
+	list-style: none;
+	padding-left: 0;
+}
+
+.docs-sidebar .wp-block-page-list a {
+	text-decoration: none;
+}
+
+.docs-main {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.docs-main img {
+	max-width: 100%;
+	height: auto;
+}
+
+.docs-main table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.docs-main th,
+.docs-main td {
+	border: 1px solid #e7e5e4;
+	padding: 0.4rem 0.6rem;
+	text-align: left;
+	vertical-align: top;
+}
+
+.docs-main pre.wp-block-code {
+	background: #1c1917;
+	color: #f5f5f4;
+	padding: 0.9rem 1rem;
+	overflow-x: auto;
+	border-radius: 0.4rem;
+}
+
+.docs-main pre.wp-block-code code {
+	background: transparent;
+	color: inherit;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.92rem;
+}
+
+.docs-edit-link {
+	margin-top: 2.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid #e7e5e4;
+}
+
+.docs-footer {
+	margin-top: 3rem;
+	padding: 1.25rem 0 2rem;
+	color: #57534e;
+	border-top: 1px solid #e7e5e4;
+}
+
+.docs-search {
+	min-width: 16rem;
+}
+
+@media (max-width: 800px) {
+	.docs-shell {
+		flex-wrap: wrap;
+	}
+
+	.docs-sidebar {
+		flex-basis: 100%;
+		position: static;
+	}
+}

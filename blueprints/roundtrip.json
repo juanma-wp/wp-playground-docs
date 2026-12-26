@@ -1,0 +1,21 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"login": true,
+	"preferredVersions": {
+		"wp": "latest",
+		"php": "8.3"
+	},
+	"extraLibraries": ["wp-cli"],
+	"steps": [
+		{
+			"step": "defineWpConfigConsts",
+			"consts": {
+				"DOCS_ROOT": "/docs"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php'; switch_theme('playground-docs'); activate_plugin('docs-markdown/docs-markdown.php'); docs_md_import(); $page = get_page_by_path('usage'); if (!$page) { file_put_contents('/output/roundtrip-error.txt', 'usage page missing'); return; } $before = file_get_contents('/docs/usage.md'); $edited = str_replace('What visitors see', 'What readers see', $page->post_content); wp_update_post(array('ID' => $page->ID, 'post_content' => $edited)); $after = file_get_contents('/docs/usage.md'); file_put_contents('/output/roundtrip-before.md', $before); file_put_contents('/output/roundtrip-after.md', $after); $unchanged = file_get_contents('/docs/faq.md'); wp_update_post(array('ID' => get_page_by_path('faq')->ID, 'post_content' => get_page_by_path('faq')->post_content)); file_put_contents('/output/roundtrip-faq-after.md', file_get_contents('/docs/faq.md')); file_put_contents('/output/roundtrip-faq-before.md', $unchanged);"
+		}
+	]
+}

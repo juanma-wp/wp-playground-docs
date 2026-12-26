@@ -1,0 +1,60 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"landingPage": "/wp-admin/edit.php?post_type=page",
+	"login": true,
+	"preferredVersions": {
+		"wp": "latest",
+		"php": "8.3"
+	},
+	"steps": [
+		{
+			"step": "defineWpConfigConsts",
+			"consts": {
+				"DOCS_ROOT": "/docs"
+			}
+		},
+		{
+			"step": "writeFiles",
+			"writeToPath": "/docs",
+			"filesTree": {
+				"resource": "git:directory",
+				"url": "https://github.com/juanma-wp/wp-playground-docs",
+				"ref": "main",
+				"refType": "branch",
+				"path": "docs"
+			}
+		},
+		{
+			"step": "installTheme",
+			"themeData": {
+				"resource": "git:directory",
+				"url": "https://github.com/juanma-wp/wp-playground-docs",
+				"ref": "main",
+				"refType": "branch",
+				"path": "theme"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "playground-docs"
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "git:directory",
+				"url": "https://github.com/juanma-wp/wp-playground-docs",
+				"ref": "main",
+				"refType": "branch",
+				"path": "plugins/docs-markdown"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "docs-markdown"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; update_option('blogname', 'Juanma Floating TOC'); update_option('permalink_structure', '/%postname%/'); docs_md_import(); flush_rewrite_rules();"
+		}
+	]
+}

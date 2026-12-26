@@ -1,0 +1,38 @@
+name: Pull request checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build static site
+        run: bash scripts/build-static-site.sh
+      - name: Upload static site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-site
+          path: output/site
+      - name: Markdown round-trip
+        run: bash scripts/roundtrip-test.sh
+      - name: Upload round-trip diff
+        uses: actions/upload-artifact@v4
+        with:
+          name: markdown-roundtrip
+          path: output/roundtrip.diff
+
+  playground-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: WordPress/action-wp-playground-pr-preview@v1
+        with:
+          blueprint-url: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/blueprints/edit.json
