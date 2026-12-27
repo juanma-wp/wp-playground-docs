@@ -12,7 +12,7 @@ Markdown in `docs/` is the source of truth. WordPress is the editor and the rend
 2. WordPress Playground loads this repository with a blueprint.
 3. The Markdown files become pages in the block editor.
 4. Saving a page writes Markdown back to `docs/`. A new page becomes a new `.md` file.
-5. **Propose these changes** opens Playground’s Export to GitHub window. The pull request contains only `docs/`.
+5. After saving, the editor guide points to Playground’s **Export**, then **Export to GitHub**. The pull request contains only `docs/`.
 
 ## Publish path
 

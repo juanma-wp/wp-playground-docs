@@ -83,14 +83,13 @@ https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.co
   &ghexport-pr-action=create
 ```
 
-The blueprint URL points at `main`. Until this prototype is merged, that raw URL returns 404. After merge, Playground can download it.
-
 Then:
 
 1. Approve GitHub auth if Playground asks.
-2. Edit the current page in the block editor and save.
-3. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
-4. Click **Propose these changes**, then **Open Export to GitHub**. You can also open the Playground Dock, click **Export**, then **Export to GitHub**. The query parameters pre-fill a pull request whose paths are under `docs/`. Click **Create pull request**.
+2. Edit the current page in the block editor. The guide above the canvas names the Markdown file and the two steps: save, then open a pull request.
+3. Click **Save**. Saving writes the Markdown file. It does not create the pull request yet.
+4. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
+5. In the Playground bar at the bottom of the browser, click **Export**, then **Export to GitHub**. Connect GitHub if asked, check that the diff is under `docs/`, then click **Create pull request**.
 
 Exporting that pull request needs a GitHub account that can open pull requests on this repository. If the account cannot write to the repository, Playground may fall back to a fork and open the pull request from there, when the signed-in account is allowed to create that fork. A fork pull request is not the same as a branch on `juanma-wp/wp-playground-docs`.
 
@@ -173,11 +172,10 @@ The Pages workflow writes `.nojekyll` into the artifact.
 
 ## Manual steps
 
-1. GitHub Pages is enabled for this repository, with source **GitHub Actions** and URL [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/). The deploy workflow runs after this pull request is merged to `main`.
+1. GitHub Pages is enabled for this repository, with source **GitHub Actions** and URL [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/).
 2. Set the repository homepage to [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/) if it is still empty. This environment can read the repository but cannot change that setting.
-3. Merge this pull request to `main` before using **Edit this page** from the published site. The edit blueprint is loaded from `main`.
-4. After merge, the Pages workflow runs on `main`. It can also be started by hand with **workflow_dispatch**.
-5. The first Playground edit session needs a GitHub login with permission to open a pull request on this repository.
+3. The Pages workflow runs on `main`. It can also be started by hand with **workflow_dispatch**.
+4. The first Playground edit session needs a GitHub login with permission to open a pull request on this repository.
 
 ## License
 
