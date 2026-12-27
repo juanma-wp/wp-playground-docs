@@ -23,7 +23,7 @@ Every published page has **Edit this page** in the header and again at the botto
 
 ![Export to GitHub asking to connect a GitHub account.](../assets/playground-github-connect.png)
 
-7. Confirm the form is creating a pull request on `juanma-wp/wp-playground-docs`, exporting from `/docs` in Playground to `/docs` in the repository.
+7. The form is already filled in: specific paths, `/docs` to `/docs`, this repository, and a new pull request. Leave those fields as they are. You can edit the commit message.
 8. Click **Create pull request**. The pull request should contain only files under `docs/`.
 
 To add a page, open **Pages**, create it, set its parent, and publish it. Then propose the change the same way.
