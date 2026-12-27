@@ -178,24 +178,30 @@ class MarkdownSourceDocument {
 		$edited_index = 0;
 
 		foreach ( $matches as $match ) {
-			$markdown .= $this->markdown_for_changed_blocks(
+			$gap = $this->markdown_for_changed_blocks(
 				$edited_blocks,
 				$edited_index,
 				$match['edited'],
 				$original_index,
 				$match['original']
 			);
-			$markdown .= $this->units[ $match['original'] ]->get_source();
+			$next_source = $this->units[ $match['original'] ]->get_source();
+			$markdown   .= $this->join_changed_markdown( $markdown, $gap, $next_source );
+			$markdown   .= $next_source;
 			$original_index = $match['original'] + 1;
 			$edited_index = $match['edited'] + 1;
 		}
 
-		$markdown .= $this->markdown_for_changed_blocks(
-			$edited_blocks,
-			$edited_index,
-			count( $edited_blocks ),
-			$original_index,
-			count( $this->units )
+		$markdown .= $this->join_changed_markdown(
+			$markdown,
+			$this->markdown_for_changed_blocks(
+				$edited_blocks,
+				$edited_index,
+				count( $edited_blocks ),
+				$original_index,
+				count( $this->units )
+			),
+			''
 		);
 
 		return $markdown;
@@ -230,6 +236,9 @@ class MarkdownSourceDocument {
 		for ( $edited_index = $edited_start; $edited_index < $edited_end; $edited_index++ ) {
 			$relative_index = $edited_index - $edited_start;
 			$original_index = $original_start + $relative_index;
+			if ( '' !== $markdown && ! preg_match( "/\n\n$/", $markdown ) ) {
+				$markdown .= preg_match( "/\n$/", $markdown ) ? "\n" : "\n\n";
+			}
 			if ( $relative_index < $original_available && isset( $this->units[ $original_index ] ) ) {
 				$markdown .= $this->units[ $original_index ]->get_leading_trivia();
 				$markdown .= self::with_trailing_trivia(
@@ -464,25 +473,212 @@ class MarkdownSourceDocument {
 	/**
 	 * Returns a canonical representation of a block for semantic comparison.
 	 *
-	 * Attribute order is normalized so equivalent blocks can be matched even
-	 * when serialization order differs.
+	 * Gutenberg and the Markdown consumer serialize equivalent blocks with
+	 * different whitespace, attribute order, generated anchors, and relative
+	 * URL spelling. Those differences are ignored so an untouched block can
+	 * keep its original Markdown bytes after an editor save.
 	 *
 	 * @param array $block Parsed block object.
 	 * @return array Canonical block structure.
 	 */
 	private static function canonical_block( array $block ) {
-		$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
-		self::sort_recursive( $attrs );
+		$block_name   = isset( $block['blockName'] ) ? $block['blockName'] : null;
+		$attrs        = self::canonical_attrs( $block_name, isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array() );
 		$inner_blocks = isset( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] )
 			? self::canonical_blocks( $block['innerBlocks'] )
 			: array();
 
 		return array(
-			'blockName' => isset( $block['blockName'] ) ? $block['blockName'] : null,
-			'attrs' => $attrs,
-			'innerHTML' => isset( $block['innerHTML'] ) ? $block['innerHTML'] : '',
+			'blockName'   => $block_name,
+			'attrs'       => $attrs,
+			'innerHTML'   => self::canonical_inner_html( isset( $block['innerHTML'] ) ? $block['innerHTML'] : '' ),
 			'innerBlocks' => $inner_blocks,
 		);
+	}
+
+	/**
+	 * Keeps only attributes that change Markdown meaning.
+	 *
+	 * @param string|null $block_name Block name.
+	 * @param array       $attrs      Raw block attributes.
+	 * @return array Canonical attributes.
+	 */
+	private static function canonical_attrs( $block_name, array $attrs ) {
+		$canonical = array();
+
+		if ( 'core/heading' === $block_name ) {
+			$canonical['level'] = isset( $attrs['level'] ) ? (int) $attrs['level'] : 2;
+		} elseif ( 'core/list' === $block_name ) {
+			$canonical['ordered'] = ! empty( $attrs['ordered'] );
+			if ( isset( $attrs['start'] ) && 1 !== (int) $attrs['start'] ) {
+				$canonical['start'] = (int) $attrs['start'];
+			}
+			if ( ! empty( $attrs['type'] ) ) {
+				$canonical['type'] = (string) $attrs['type'];
+			}
+		} elseif ( 'core/code' === $block_name ) {
+			$canonical['language'] = isset( $attrs['language'] ) ? (string) $attrs['language'] : '';
+		} elseif ( 'core/image' === $block_name ) {
+			if ( ! empty( $attrs['url'] ) ) {
+				$canonical['url'] = self::unmangle_relative_url( (string) $attrs['url'] );
+			}
+			if ( isset( $attrs['alt'] ) ) {
+				$canonical['alt'] = (string) $attrs['alt'];
+			}
+		}
+
+		self::sort_recursive( $canonical );
+		return $canonical;
+	}
+
+	/**
+	 * Normalizes block HTML for unchanged-block matching.
+	 *
+	 * @param string $html Block inner HTML.
+	 * @return string Canonical HTML.
+	 */
+	private static function canonical_inner_html( $html ) {
+		$html = (string) $html;
+		$html = str_ireplace(
+			array( '<b>', '</b>', '<i>', '</i>' ),
+			array( '<strong>', '</strong>', '<em>', '</em>' ),
+			$html
+		);
+		$html = preg_replace_callback(
+			'/<(a|img)\b([^>]*)>/i',
+			static function ( $match ) {
+				return '<' . $match[1] . self::canonical_url_attributes( $match[2] ) . '>';
+			},
+			$html
+		);
+		$html = preg_replace_callback(
+			'/<([a-z0-9]+)(\s[^>]*)?(\/)?>/i',
+			static function ( $match ) {
+				$tag   = strtolower( $match[1] );
+				$attrs = isset( $match[2] ) ? self::canonical_html_attributes( $match[2] ) : '';
+				return '<' . $tag . $attrs . '>';
+			},
+			$html
+		);
+		$html = preg_replace_callback(
+			'/<\/([a-z0-9]+)>/i',
+			static function ( $match ) {
+				return '</' . strtolower( $match[1] ) . '>';
+			},
+			$html
+		);
+		$html = preg_replace( '/>\s+</', '><', $html );
+		return trim( (string) $html );
+	}
+
+	/**
+	 * Unmangles href/src values inside a tag attribute string.
+	 *
+	 * @param string $attributes Raw attribute text.
+	 * @return string Attribute text with unmangled URLs.
+	 */
+	private static function canonical_url_attributes( $attributes ) {
+		return preg_replace_callback(
+			'/\s(href|src)=["\']([^"\']+)["\']/i',
+			static function ( $match ) {
+				return ' ' . strtolower( $match[1] ) . '="' . self::unmangle_relative_url( $match[2] ) . '"';
+			},
+			$attributes
+		);
+	}
+
+	/**
+	 * Drops editor-only attributes and sorts the rest.
+	 *
+	 * @param string $attributes Raw attribute text, including the leading space.
+	 * @return string Canonical attribute text.
+	 */
+	private static function canonical_html_attributes( $attributes ) {
+		$parsed = array();
+		if ( preg_match_all( '/([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+)))?/', $attributes, $matches, PREG_SET_ORDER ) ) {
+			foreach ( $matches as $match ) {
+				$name = strtolower( $match[1] );
+				if ( in_array( $name, array( 'class', 'id', 'style' ), true ) ) {
+					continue;
+				}
+				$value = '';
+				if ( isset( $match[2] ) && '' !== $match[2] ) {
+					$value = $match[2];
+				} elseif ( isset( $match[3] ) && '' !== $match[3] ) {
+					$value = $match[3];
+				} elseif ( isset( $match[4] ) ) {
+					$value = $match[4];
+				}
+				if ( 'href' === $name || 'src' === $name ) {
+					$value = self::unmangle_relative_url( $value );
+				}
+				$parsed[ $name ] = $value;
+			}
+		}
+
+		if ( ! $parsed ) {
+			return '';
+		}
+
+		ksort( $parsed );
+		$rendered = '';
+		foreach ( $parsed as $name => $value ) {
+			$rendered .= ' ' . $name . '="' . $value . '"';
+		}
+		return $rendered;
+	}
+
+	/**
+	 * Restores a relative URL that an HTML serializer turned into http://path.
+	 *
+	 * @param string $url URL from block HTML.
+	 * @return string Unmangled URL.
+	 */
+	private static function unmangle_relative_url( $url ) {
+		if ( ! preg_match( '~^https?://([^/?#]+)(/[^?#]*)?([?#].*)?$~i', $url, $match ) ) {
+			return $url;
+		}
+
+		$host = $match[1];
+		$host_is_filename = (bool) preg_match( '/\.(md|png|jpe?g|gif|svg|webp|css|js)$/i', $host );
+		$host_is_dotdot   = ( '.' === $host || '..' === $host );
+		if ( ( str_contains( $host, '.' ) && ! $host_is_filename && ! $host_is_dotdot ) || 'localhost' === strtolower( $host ) ) {
+			return $url;
+		}
+
+		$path   = isset( $match[2] ) ? $match[2] : '';
+		$suffix = isset( $match[3] ) ? $match[3] : '';
+		return $host . $path . $suffix;
+	}
+
+	/**
+	 * Joins serialized changed blocks to the surrounding original Markdown.
+	 *
+	 * @param string $markdown    Markdown assembled so far.
+	 * @param string $gap         Serialized changed or inserted blocks.
+	 * @param string $next_source Original source of the next unchanged unit.
+	 * @return string Gap text with a single blank-line separator.
+	 */
+	private function join_changed_markdown( $markdown, $gap, $next_source ) {
+		if ( '' === $gap ) {
+			return '';
+		}
+
+		if ( '' !== $markdown && ! preg_match( "/\n\n$/", $markdown ) && ! preg_match( "/\r\n\r\n$/", $markdown ) ) {
+			$markdown_ends_with_newline = preg_match( "/\n$/", $markdown );
+			$gap = ( $markdown_ends_with_newline ? "\n" : "\n\n" ) . ltrim( $gap, "\r\n" );
+		}
+
+		$gap = rtrim( $gap, "\r\n" );
+		if ( '' === $next_source ) {
+			return $gap . "\n";
+		}
+
+		if ( preg_match( "/^\r?\n/", $next_source ) ) {
+			return $gap . "\n";
+		}
+
+		return $gap . "\n\n";
 	}
 
 	/**

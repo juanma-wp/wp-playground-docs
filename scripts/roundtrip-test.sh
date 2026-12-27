@@ -100,6 +100,15 @@ diff -u "${WORK}/output/roundtrip-links-before.md" "${WORK}/output/roundtrip-lin
 echo "===== Callout save ====="
 diff -u "${WORK}/output/roundtrip-callout-before.md" "${WORK}/output/roundtrip-callout-after.md" || true
 
+echo "===== Gutenberg unchanged home save ====="
+diff -u "${WORK}/output/roundtrip-home-unchanged-before.md" "${WORK}/output/roundtrip-home-unchanged-after.md" || true
+
+echo "===== PR 13 home edit ====="
+diff -u "${WORK}/output/roundtrip-home-before.md" "${WORK}/output/roundtrip-home-after.md" || true
+
+echo "===== Showcase edit ====="
+diff -u "${WORK}/output/roundtrip-showcase-before.md" "${WORK}/output/roundtrip-showcase-after.md" || true
+
 echo "===== Assertions ====="
 cat "${WORK}/output/roundtrip-assert.txt"
 
@@ -111,6 +120,9 @@ cp "${WORK}/output/roundtrip-new-page.txt" "${ROOT}/output/roundtrip-new-page.tx
 cp "${WORK}/output/roundtrip-asset.txt" "${ROOT}/output/roundtrip-asset.txt"
 cp "${WORK}/output/roundtrip-block.md" "${ROOT}/output/roundtrip-block.md"
 cp "${WORK}/output/roundtrip-assert.txt" "${ROOT}/output/roundtrip-assert.txt"
+cp "${WORK}/output/roundtrip-home-before.md" "${ROOT}/output/roundtrip-home-before.md"
+cp "${WORK}/output/roundtrip-home-after.md" "${ROOT}/output/roundtrip-home-after.md"
+diff -u "${WORK}/output/roundtrip-home-before.md" "${WORK}/output/roundtrip-home-after.md" > "${ROOT}/output/roundtrip-home.diff" || true
 
 echo "Wrote ${ROOT}/output/roundtrip.diff"
 rm -rf "${WORK}"

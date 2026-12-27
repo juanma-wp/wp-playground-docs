@@ -6,7 +6,7 @@ slug: showcase
 
 This page is the formatting contract for the sample docs. It shows the Markdown elements used across the handbook, then records what an unchanged save and an edited save actually do.
 
-The round-trip path is: Markdown → WordPress blocks → Markdown. Unchanged blocks are copied from the original file. A changed block is serialized again, and that second pass can change nearby syntax.
+The round-trip path is: Markdown → WordPress blocks → Markdown. Unchanged blocks are copied from the original file. A changed block is serialized again. Nearby blocks stay byte-identical.
 
 ## Elements that import cleanly
 
@@ -97,16 +97,16 @@ These notes come from importing a showcase file and saving it.
 | Element | Unchanged save | After a different block on the page is edited |
 | --- | --- | --- |
 | YAML frontmatter | Preserved | `title`, `order`, and `slug` are updated in place |
-| Paragraph, bold, italic, strike, inline code | Preserved | Rewritten; inline markup usually survives |
-| Headings | Preserved | Rewritten; the blank line before a heading can disappear |
-| Nested lists | Preserved | Nested items survive; ordered numbers can become `1.` |
-| Blockquote | Preserved | Rewritten with extra `>` lines |
+| Paragraph, bold, italic, strike, inline code | Preserved | Preserved unless that paragraph is edited |
+| Headings | Preserved | Preserved unless the heading itself is edited |
+| Nested lists | Preserved | Nested items survive; ordered numbers stay sequential |
+| Blockquote | Preserved | Preserved unless the quote itself is edited |
 | `> [!NOTE]` alert | Preserved as source text | Stays a blockquote; the marker survives an unchanged save |
 | `:::note` directive | Preserved as a paragraph | Stays a paragraph |
-| Table | Preserved | Column padding can change |
+| Table | Preserved | Preserved unless the table itself is edited |
 | Fenced code and language | Preserved | Language is kept |
-| Image | Preserved | URL stays relative if the image block is rewritten |
-| Thematic break | Preserved | Rewritten as `---` |
+| Image | Preserved | Preserved unless the image itself is edited |
+| Thematic break | Preserved | Preserved unless the rule itself is edited |
 | Footnotes | Left as literal `[^1]` text | Still literal text |
 | Task lists | Not imported as checkboxes | The list item can be lost |
 | Raw HTML callout | Depends on the HTML block | Not a supported callout |
