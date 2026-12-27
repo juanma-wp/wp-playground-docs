@@ -236,7 +236,8 @@ class MarkdownConsumer implements DataFormatConsumer {
 						break;
 
 					case Strikethrough::class:
-						$this->append_content( '<del>' );
+						// Gutenberg's strikethrough format recognizes <s>, not <del>.
+						$this->append_content( '<s>' );
 						break;
 
 					case ExtensionInline\HtmlInline::class:
@@ -329,7 +330,7 @@ BLOCK;
 						$this->append_content( '</em>' );
 						break;
 					case Strikethrough::class:
-						$this->append_content( '</del>' );
+						$this->append_content( '</s>' );
 						break;
 					case ExtensionInline\Link::class:
 						$this->append_content( '</a>' );
