@@ -10,15 +10,12 @@ Every published page has **Edit this page** in the header and again at the botto
 
 1. Click **Edit this page**.
 2. If Playground asks, allow the blueprint and sign in to GitHub.
-3. Edit the page in the block editor and save. Saving writes the Markdown file. It does not create a pull request yet.
+3. Edit the page in the block editor. The guide above the canvas names the Markdown file, for example `docs/guides/writing/focus-mode.md`.
+4. Click **Save**. The guide confirms that the Markdown file is updated. Saving does not create a pull request yet.
 
-![Focus mode open in the Playground block editor, with Propose these changes in the admin bar.](../assets/playground-page-editor.png)
+![Focus mode open in the Playground block editor.](../assets/playground-page-editor.png)
 
-4. Click **Propose these changes** in the WordPress admin bar, or use the notice above the editor.
-
-![Propose these changes screen with the Open Export to GitHub button and the Dock steps.](../assets/playground-propose-changes.png)
-
-5. Click **Open Export to GitHub**. If that cannot reach the Playground toolbar, open the Dock at the bottom of the browser, click **Export**, then **Export to GitHub**.
+5. In the Playground bar at the bottom of the browser, click **Export**, then **Export to GitHub**.
 
 ![Playground Export pane with Download as zip, Copy original setup link, and Export to GitHub.](../assets/playground-export-pane.png)
 
@@ -42,6 +39,6 @@ The blueprint URL points at `main`.
 - Prefill GitHub export from `/docs` in Playground to `/docs` in the repository.
 - Create a pull request.
 
-`modal=github-export` opens the Export to GitHub window. The edit links leave that window closed so you can edit first. **Propose these changes** adds that parameter when the Playground frame allows it.
+The editor frame cannot open Playground’s Export to GitHub window, because that window belongs to the Playground toolbar outside the frame. The guide in the editor points to **Export**, then **Export to GitHub**.
 
 Local editing is described in the repository README. The architecture is on [How it works](how-it-works.md).

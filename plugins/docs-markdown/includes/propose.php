@@ -75,10 +75,7 @@ function docs_md_render_propose_page() {
 	<div class="wrap docs-propose">
 		<h1>Propose these changes</h1>
 		<p>Saving a page writes Markdown under <code>docs/</code> in this Playground. It does not open a pull request by itself.</p>
-		<p>
-			<button type="button" class="button button-primary" id="docs-open-github-export">Open Export to GitHub</button>
-		</p>
-		<p>If that button cannot open Playground’s export window, use the Playground toolbar at the bottom of the browser:</p>
+		<p>Playground’s export window belongs to the Playground toolbar, outside the editor frame. Open it from the bar at the bottom of the browser:</p>
 		<ol>
 			<li>Click <strong>Export</strong> in the Playground Dock.</li>
 			<li>Click <strong>Export to GitHub</strong>.</li>
@@ -116,7 +113,7 @@ function docs_md_propose_admin_bar( $bar ) {
 add_action( 'admin_notices', 'docs_md_propose_notice' );
 function docs_md_propose_notice() {
 	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-	if ( ! $screen || 'page' !== $screen->post_type || ! in_array( $screen->base, array( 'post', 'edit' ), true ) ) {
+	if ( ! $screen || 'page' !== $screen->post_type || 'edit' !== $screen->base ) {
 		return;
 	}
 	$url = admin_url( 'admin.php?page=docs-propose' );
@@ -127,18 +124,60 @@ function docs_md_propose_notice() {
 }
 
 /**
- * Script that opens Playground’s GitHub export modal when the parent frame allows it.
+ * Show the save-and-pull-request steps inside the block editor.
+ *
+ * @param string $hook Current admin page.
  */
-add_action( 'admin_enqueue_scripts', 'docs_md_enqueue_propose_script' );
-function docs_md_enqueue_propose_script( $hook ) {
-	if ( 'admin_page_docs-propose' !== $hook ) {
+add_action( 'enqueue_block_editor_assets', 'docs_md_enqueue_editor_guide' );
+function docs_md_enqueue_editor_guide() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || 'page' !== $screen->post_type ) {
 		return;
 	}
-	wp_enqueue_script(
-		'docs-md-propose',
-		plugins_url( 'assets/propose.js', dirname( __DIR__ ) . '/docs-markdown.php' ),
+
+	$post_id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$path    = $post_id ? (string) get_post_meta( $post_id, DOCS_MD_PATH_META, true ) : '';
+	$base    = plugins_url( 'assets/', dirname( __DIR__ ) . '/docs-markdown.php' );
+
+	wp_enqueue_style(
+		'docs-md-editor-guide',
+		$base . 'editor-pr-guide.css',
 		array(),
-		'0.1.0',
+		'0.1.1'
+	);
+	wp_enqueue_script(
+		'docs-md-editor-guide',
+		$base . 'editor-pr-guide.js',
+		array( 'wp-data', 'wp-editor' ),
+		'0.1.1',
 		true
+	);
+	wp_localize_script(
+		'docs-md-editor-guide',
+		'docsMdEditorGuide',
+		array(
+			'path'     => $path,
+			'restRoot' => esc_url_raw( rest_url() ),
+			'nonce'    => wp_create_nonce( 'wp_rest' ),
+		)
+	);
+}
+
+/**
+ * Expose the Markdown path so the editor can name a newly published file.
+ */
+add_action( 'init', 'docs_md_register_path_meta' );
+function docs_md_register_path_meta() {
+	register_post_meta(
+		'page',
+		DOCS_MD_PATH_META,
+		array(
+			'type'          => 'string',
+			'single'        => true,
+			'show_in_rest'  => true,
+			'auth_callback' => static function () {
+				return current_user_can( 'edit_pages' );
+			},
+		)
 	);
 }
