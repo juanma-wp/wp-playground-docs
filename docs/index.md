@@ -4,7 +4,7 @@ order: 1
 slug: home
 ---
 
-Lumen Desk is a fictional WordPress plugin used only as sample content for this documentation prototype. It does not exist as a real product.
+Lumen Desk is a fictional WordPress plugin used only as **sample content** for this documentation prototype. It does not exist as a real *product*.
 
 The plugin pretends to add a quiet writing desk to the block editor: a focus column, a word-count chip, and a local draft shelf. The docs are written so a reader can see hierarchy, search, and the **Edit this page** loop.
 
@@ -13,12 +13,14 @@ The plugin pretends to add a quiet writing desk to the block editor: a focus col
 ## Where to start
 
 1. Read [Getting started](getting-started/index.md) if you want the install story.
-2. Open the [Guides](guides/index.md) for the writing workflow.
-3. Use [Reference](reference/index.md) for settings, hooks, and the command line.
-4. Check the [Formatting reference](showcase/index.md) to see which Markdown elements survive the editor.
-5. Read [About this prototype](about/index.md) for the architecture and the edit loop.
+1. Open the [Guides](guides/index.md) for the writing workflow.
+1. Use [Reference](reference/index.md) for settings, hooks, and the command line.
+1. Check the [Formatting reference](showcase/index.md) to see which Markdown elements survive the editor.
+1. Read [About this prototype](about/index.md) for the architecture and the edit loop.
 
 > **Note:** Every product name, setting, and command in these pages is dummy content. The workflow around them is real.
+> 
+> 
 
 ## What this sample is meant to show
 
