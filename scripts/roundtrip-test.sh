@@ -65,6 +65,27 @@ Keep ~~this phrase~~ marked.
 Leave this paragraph alone.
 EOF
 
+cat > "${WORK}/docs/roundtrip-details.md" << 'EOF'
+---
+title: Round-trip details
+order: 94
+slug: roundtrip-details
+---
+
+Keep this paragraph unchanged.
+
+<details>
+<summary>Where drafts live</summary>
+
+The shelf keeps drafts on this browser only.
+
+</details>
+
+---
+
+After the rule.
+EOF
+
 cat > "${WORK}/docs/roundtrip-links.md" << 'EOF'
 ---
 title: Round-trip links
@@ -103,8 +124,17 @@ cat "${WORK}/output/roundtrip-new-page.txt"
 echo "===== Uploaded image copied into docs/assets ====="
 cat "${WORK}/output/roundtrip-asset.txt"
 
-echo "===== Unsupported block envelope ====="
-cat "${WORK}/output/roundtrip-block.md"
+echo "===== Details unchanged save ====="
+diff -u "${WORK}/output/roundtrip-details-before.md" "${WORK}/output/roundtrip-details-unchanged.md" || true
+
+echo "===== Details edited ====="
+diff -u "${WORK}/output/roundtrip-details-before.md" "${WORK}/output/roundtrip-details-edited.md" || true
+
+echo "===== Inserted separator ====="
+cat "${WORK}/output/roundtrip-separator.md"
+
+echo "===== Allowed blocks ====="
+cat "${WORK}/output/roundtrip-allowed-blocks.json"
 
 echo "===== Extensionless link save ====="
 diff -u "${WORK}/output/roundtrip-links-before.md" "${WORK}/output/roundtrip-links-after.md" || true
@@ -139,7 +169,7 @@ cp "${WORK}/output/roundtrip-after.md" "${ROOT}/output/roundtrip-after.md"
 diff -u "${WORK}/output/roundtrip-before.md" "${WORK}/output/roundtrip-after.md" > "${ROOT}/output/roundtrip.diff" || true
 cp "${WORK}/output/roundtrip-new-page.txt" "${ROOT}/output/roundtrip-new-page.txt"
 cp "${WORK}/output/roundtrip-asset.txt" "${ROOT}/output/roundtrip-asset.txt"
-cp "${WORK}/output/roundtrip-block.md" "${ROOT}/output/roundtrip-block.md"
+cp "${WORK}/output/roundtrip-details-edited.md" "${ROOT}/output/roundtrip-details-edited.md"
 cp "${WORK}/output/roundtrip-assert.txt" "${ROOT}/output/roundtrip-assert.txt"
 cp "${WORK}/output/roundtrip-home-before.md" "${ROOT}/output/roundtrip-home-before.md"
 cp "${WORK}/output/roundtrip-home-after.md" "${ROOT}/output/roundtrip-home-after.md"

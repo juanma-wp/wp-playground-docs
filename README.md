@@ -61,7 +61,7 @@ A compatible plugin renders its public HTML while the page is built and ships st
 
 [Juanma Floating TOC](https://github.com/juanma-wp/juanma-floating-toc) is installed from the v1.0.3 release zip. It is enabled for pages, so docs pages with at least three `h2` headings get an in-page list and a floating copy. The docs sidebar stays the site navigation. On a narrow screen the floating copy is a corner button, and it hides while the hamburger drawer is open.
 
-[Code Block Pro](https://wordpress.org/plugins/code-block-pro/) is installed from wordpress.org. Fenced Markdown opens as `kevinbatdorf/code-block-pro` with the fence language. The default theme is GitHub Light, with line numbers and a copy button. Those settings are global. Saving writes a plain fence with the language, not a `docspress:block` comment. The CLI build highlights each fence with Shiki before import, and the static export keeps that HTML plus the plugin stylesheet and copy-button script.
+[Code Block Pro](https://wordpress.org/plugins/code-block-pro/) is installed from wordpress.org. Fenced Markdown opens as `kevinbatdorf/code-block-pro` with the fence language. The default theme is GitHub Light, with line numbers and a copy button. Those settings are global. Saving writes a plain fence with the language. The CLI build highlights each fence with Shiki before import, and the static export keeps that HTML plus the plugin stylesheet and copy-button script.
 
 Plugins that need PHP on each request do not work on the published site: forms, AJAX, REST, comments, login, and search that calls a PHP endpoint. StillPress copies the active plugin assets into the export, and the cleanup script removes leftover PHP.
 
@@ -146,8 +146,9 @@ Known lossy cases are listed on the [formatting reference](docs/showcase/index.m
 
 - Footnotes stay literal text. Task lists are not imported as checkboxes.
 - `:::note` is not a first-class callout. A `> [!NOTE]` alert imports as a blockquote, and an unchanged save keeps the marker.
-- A block with no Markdown form is saved as a `docspress:block` comment and restored on the next import.
-- Editing one block can rewrite nearby syntax: ordered list numbers, blockquote markers, table padding, and blank lines.
+- The editor only offers blocks that map to Markdown: paragraphs, headings, lists, quotes, code, images, tables, separators, and details.
+- A `<details><summary>` region imports as a Details block and saves back as the same HTML.
+- Editing one block leaves untouched blocks byte-identical.
 - A changed image or link block is serialized again. Relative URLs are restored when the rewrite succeeds.
 - Renaming a page slug or changing its parent renames or moves the `.md` file. A folder `index.md` is left in place and the editor shows a warning.
 - Deleting a page deletes its `.md` file.

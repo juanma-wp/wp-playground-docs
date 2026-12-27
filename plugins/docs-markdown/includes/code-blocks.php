@@ -221,7 +221,7 @@ function docs_md_original_core_code_blocks( $original ) {
 		return array();
 	}
 
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( docs_md_envelopes_to_block_fences( (string) $original ) );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( (string) $original );
 	$found    = array();
 	docs_md_collect_core_code_blocks( parse_blocks( $document->get_block_markup() ), $found );
 	return $found;
