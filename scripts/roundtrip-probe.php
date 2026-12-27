@@ -205,4 +205,208 @@ if ( false === strpos( $code_edited, "console.log('shelf');" ) ) {
 	file_put_contents( '/output/roundtrip-code-edited.md', $code_edited );
 }
 
+$home = docs_md_roundtrip_page_by_path( 'index.md' );
+$home_before = file_get_contents( '/docs/index.md' );
+if ( $home ) {
+	wp_update_post(
+		array(
+			'ID'           => $home->ID,
+			'post_content' => wp_slash( docs_md_roundtrip_gutenberg_save( $home->post_content ) ),
+		)
+	);
+}
+$home_unchanged = file_get_contents( '/docs/index.md' );
+file_put_contents( '/output/roundtrip-home-unchanged-before.md', $home_before );
+file_put_contents( '/output/roundtrip-home-unchanged-after.md', $home_unchanged );
+$report[] = ( $home && $home_before === $home_unchanged ) ? 'PASS gutenberg unchanged home save' : 'FAIL gutenberg unchanged home save';
+
+$home = docs_md_roundtrip_page_by_path( 'index.md' );
+if ( $home ) {
+	$edited = docs_md_roundtrip_gutenberg_save( $home->post_content );
+	$edited = str_replace(
+		'Lumen Desk is a fictional WordPress plugin used only as sample content for this documentation prototype. It does not exist as a real product.',
+		'Lumen Desk is a fictional WordPress plugin used only as <strong>sample content</strong> for this documentation prototype. It does not exist as a real <em>product</em>.',
+		$edited
+	);
+	$code_block = docs_md_roundtrip_code_block_pro_markup(
+		"import {a, b} from base\nconst dummyvat = b(\"hello\");",
+		'javascript'
+	);
+	$edited = preg_replace( '/<!-- \/wp:paragraph -->/', "<!-- /wp:paragraph -->\n\n" . $code_block, $edited, 1 );
+	wp_update_post(
+		array(
+			'ID'           => $home->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$home_after = file_get_contents( '/docs/index.md' );
+file_put_contents( '/output/roundtrip-home-before.md', $home_before );
+file_put_contents( '/output/roundtrip-home-after.md', $home_after );
+$home_ok = $home
+	&& false !== strpos( $home_after, '**sample content**' )
+	&& false !== strpos( $home_after, '*product*' )
+	&& false !== strpos( $home_after, "```javascript\nimport {a, b} from base\nconst dummyvat = b(\"hello\");\n```" )
+	&& false !== strpos( $home_after, "*product*.\n\n```javascript\n" )
+	&& false !== strpos( $home_after, "```\n\nThe plugin pretends" )
+	&& false !== strpos( $home_after, "1. Read [Getting started](getting-started/index.md) if you want the install story.\n2. Open the [Guides](guides/index.md) for the writing workflow.\n3. Use [Reference](reference/index.md) for settings, hooks, and the command line.\n4. Check the [Formatting reference](showcase/index.md) to see which Markdown elements survive the editor.\n5. Read [About this prototype](about/index.md) for the architecture and the edit loop." )
+	&& false !== strpos( $home_after, "> **Note:** Every product name, setting, and command in these pages is dummy content. The workflow around them is real.\n\n## What this sample is meant to show" )
+	&& false === strpos( $home_after, "\n1. Open the [Guides]" )
+	&& false === strpos( $home_after, "> \n" );
+$report[] = $home_ok ? 'PASS pr13 home edit keeps untouched blocks' : 'FAIL pr13 home edit keeps untouched blocks';
+
+$showcase = docs_md_roundtrip_page_by_path( 'showcase/index.md' );
+$showcase_before = file_get_contents( '/docs/showcase/index.md' );
+if ( $showcase ) {
+	$edited = docs_md_roundtrip_gutenberg_save( $showcase->post_content );
+	$edited = str_replace(
+		'This page is the formatting contract for the sample docs.',
+		'This page is the formatting contract for the sample handbook.',
+		$edited
+	);
+	wp_update_post(
+		array(
+			'ID'           => $showcase->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$showcase_after = file_get_contents( '/docs/showcase/index.md' );
+file_put_contents( '/output/roundtrip-showcase-before.md', $showcase_before );
+file_put_contents( '/output/roundtrip-showcase-after.md', $showcase_after );
+$showcase_ok = $showcase
+	&& false !== strpos( $showcase_after, 'sample handbook.' )
+	&& false !== strpos( $showcase_after, "1. Ordered item\n2. Second ordered item\n   1. Nested ordered item" )
+	&& false !== strpos( $showcase_after, "> A quote can hold a [relative link](../getting-started/installation.md) and `inline code`.\n" )
+	&& false !== strpos( $showcase_after, "> **Note:** Lumen Desk is fictional. This callout is an ordinary blockquote.\n" )
+	&& false !== strpos( $showcase_after, "| Paragraph | Yes | Preserved |\n| Table | Yes | Preserved if no block on the page changes |" )
+	&& false !== strpos( $showcase_after, "```js\nconsole.log('dummy desk');\n```" )
+	&& false === strpos( $showcase_after, "\n1. Second ordered item" )
+	&& false === strpos( $showcase_after, "> \n" );
+$report[] = $showcase_ok ? 'PASS showcase edit keeps lists quotes tables' : 'FAIL showcase edit keeps lists quotes tables';
+
+$showcase = docs_md_roundtrip_page_by_path( 'showcase/index.md' );
+if ( $showcase ) {
+	$edited = str_replace( 'Second ordered item', 'Second ordered item edited', $showcase->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $showcase->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$showcase_list = file_get_contents( '/docs/showcase/index.md' );
+file_put_contents( '/output/roundtrip-showcase-list.md', $showcase_list );
+$report[] = ( false !== strpos( $showcase_list, "1. Ordered item\n2. Second ordered item edited\n   1. Nested ordered item" ) && false === strpos( $showcase_list, "\n1. Second ordered item edited" ) ) ? 'PASS edited ordered list keeps numbering' : 'FAIL edited ordered list keeps numbering';
+
+$showcase = docs_md_roundtrip_page_by_path( 'showcase/index.md' );
+if ( $showcase ) {
+	$edited = str_replace( 'This callout is an ordinary blockquote.', 'This callout is still an ordinary blockquote.', $showcase->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $showcase->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$showcase_quote = file_get_contents( '/docs/showcase/index.md' );
+file_put_contents( '/output/roundtrip-showcase-quote.md', $showcase_quote );
+$report[] = ( false !== strpos( $showcase_quote, '> **Note:** Lumen Desk is fictional. This callout is still an ordinary blockquote.' ) && false === strpos( $showcase_quote, "> \n" ) ) ? 'PASS edited blockquote has no trailing markers' : 'FAIL edited blockquote has no trailing markers';
+
+$showcase = docs_md_roundtrip_page_by_path( 'showcase/index.md' );
+if ( $showcase ) {
+	$inserted = $showcase->post_content . "\n<!-- wp:paragraph -->\n<p>Inserted showcase paragraph.</p>\n<!-- /wp:paragraph -->\n";
+	wp_update_post(
+		array(
+			'ID'           => $showcase->ID,
+			'post_content' => wp_slash( $inserted ),
+		)
+	);
+}
+$showcase_inserted = file_get_contents( '/docs/showcase/index.md' );
+$report[] = ( false !== strpos( $showcase_inserted, "Inserted showcase paragraph.\n" ) && false !== strpos( $showcase_inserted, "1. Ordered item\n2. Second ordered item edited" ) ) ? 'PASS inserted paragraph keeps earlier blocks' : 'FAIL inserted paragraph keeps earlier blocks';
+
+$showcase = docs_md_roundtrip_page_by_path( 'showcase/index.md' );
+if ( $showcase ) {
+	$deleted = str_replace( "\n<!-- wp:paragraph -->\n<p>Inserted showcase paragraph.</p>\n<!-- /wp:paragraph -->\n", "\n", $showcase->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $showcase->ID,
+			'post_content' => wp_slash( $deleted ),
+		)
+	);
+}
+$showcase_deleted = file_get_contents( '/docs/showcase/index.md' );
+file_put_contents( '/output/roundtrip-showcase-deleted.md', $showcase_deleted );
+$report[] = ( false === strpos( $showcase_deleted, 'Inserted showcase paragraph.' ) && false !== strpos( $showcase_deleted, "1. Ordered item\n2. Second ordered item edited" ) ) ? 'PASS deleted paragraph keeps earlier blocks' : 'FAIL deleted paragraph keeps earlier blocks';
+
 file_put_contents( '/output/roundtrip-assert.txt', implode( "\n", $report ) . "\n" );
+
+/**
+ * Find an imported page by its Markdown path.
+ *
+ * @param string $relative Markdown path under /docs.
+ * @return WP_Post|null
+ */
+function docs_md_roundtrip_page_by_path( $relative ) {
+	$pages = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+		)
+	);
+	foreach ( $pages as $page ) {
+		if ( $relative === get_post_meta( $page->ID, '_docs_md_path', true ) ) {
+			return $page;
+		}
+	}
+	return null;
+}
+
+/**
+ * Apply the HTML changes Gutenberg writes when a page is saved in the editor.
+ *
+ * @param string $content Stored block markup.
+ * @return string Editor-serialized block markup.
+ */
+function docs_md_roundtrip_gutenberg_save( $content ) {
+	$content = str_replace( "<!-- /wp:list-item -->\n\n</ol>", '<!-- /wp:list-item --></ol>', $content );
+	$content = str_replace( "<!-- /wp:list-item -->\n\n</ul>", '<!-- /wp:list-item --></ul>', $content );
+	$content = str_replace( "<!-- /wp:paragraph -->\n\n</blockquote>", '<!-- /wp:paragraph --></blockquote>', $content );
+	$content = str_replace( '<!-- wp:list {"ordered":false} -->', '<!-- wp:list -->', $content );
+	$content = preg_replace_callback(
+		'/<!-- wp:heading -->\s*<h([2-6]) class="wp-block-heading" id="([^"]+)">/',
+		static function ( $match ) {
+			return '<!-- wp:heading {"anchor":"' . $match[2] . '"} -->' . "\n" . '<h' . $match[1] . ' id="' . $match[2] . '" class="wp-block-heading">';
+		},
+		$content
+	);
+	$content = preg_replace(
+		'/<figure class="wp-block-image size-full">\s*<img alt="([^"]*)" src="([^"]*)">\s*<\/figure>/',
+		'<figure class="wp-block-image size-full"><img src="$2" alt="$1"/></figure>',
+		$content
+	);
+	$content = str_replace( '<!-- wp:image -->', '<!-- wp:image {"className":"size-full"} -->', $content );
+	return $content;
+}
+
+/**
+ * Minimal Code Block Pro markup for round-trip saves.
+ *
+ * @param string $code     Code text.
+ * @param string $language Language.
+ * @return string Block markup.
+ */
+function docs_md_roundtrip_code_block_pro_markup( $code, $language ) {
+	$attrs = wp_json_encode(
+		array(
+			'code'     => $code,
+			'language' => $language,
+		)
+	);
+	$escaped = htmlspecialchars( $code, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	return '<!-- wp:kevinbatdorf/code-block-pro ' . $attrs . ' -->' . "\n"
+		. '<div class="wp-block-kevinbatdorf-code-block-pro"><pre class="shiki"><code>' . $escaped . '</code></pre></div>' . "\n"
+		. '<!-- /wp:kevinbatdorf/code-block-pro -->';
+}

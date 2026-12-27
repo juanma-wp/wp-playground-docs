@@ -75,13 +75,14 @@ class MarkdownProducer implements DataFormatProducer {
 				return $this->html_to_markdown( $inner_html ) . "\n\n";
 
 			case 'core/quote':
-				$content = $this->blocks_to_markdown( $inner_blocks );
+				$content = rtrim( $this->blocks_to_markdown( $inner_blocks ), "\r\n" );
 				$lines   = explode( "\n", $content );
 				return implode(
 					"\n",
 					array_map(
 						function ( $line ) {
-							return "> $line";
+							$line = rtrim( $line, "\r" );
+							return '' === $line ? '>' : '> ' . $line;
 						},
 						$lines
 					)
@@ -226,7 +227,8 @@ class MarkdownProducer implements DataFormatProducer {
 					return '';
 				}
 
-				$item          = end( $this->state['listStyle'] );
+				$style_index   = count( $this->state['listStyle'] ) - 1;
+				$item          = $this->state['listStyle'][ $style_index ];
 				$bullet        = $this->get_list_bullet( $item );
 				$bullet_indent = str_repeat( ' ', strlen( $bullet ) + 1 );
 
@@ -236,7 +238,7 @@ class MarkdownProducer implements DataFormatProducer {
 				$first_line    = $content_parts[0];
 				$rest_lines    = $content_parts[1] ?? '';
 
-				++$item['count'];
+				++$this->state['listStyle'][ $style_index ]['count'];
 
 				if ( empty( $inner_html ) ) {
 					$output = implode( '', $this->state['indent'] ) . "$bullet $first_line\n";
