@@ -152,6 +152,13 @@ function docs_md_enqueue_editor_guide() {
 		'0.1.3',
 		true
 	);
+	wp_enqueue_script(
+		'docs-md-editor-formats',
+		$base . 'editor-formats.js',
+		array( 'wp-dom-ready', 'wp-data', 'wp-rich-text' ),
+		'0.1.4',
+		true
+	);
 	wp_localize_script(
 		'docs-md-editor-guide',
 		'docsMdEditorGuide',

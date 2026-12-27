@@ -53,6 +53,18 @@ plain sample
 ```
 EOF
 
+cat > "${WORK}/docs/roundtrip-strikethrough.md" << 'EOF'
+---
+title: Round-trip strikethrough
+order: 93
+slug: roundtrip-strikethrough
+---
+
+Keep ~~this phrase~~ marked.
+
+Leave this paragraph alone.
+EOF
+
 cat > "${WORK}/docs/roundtrip-links.md" << 'EOF'
 ---
 title: Round-trip links
@@ -108,6 +120,15 @@ diff -u "${WORK}/output/roundtrip-home-before.md" "${WORK}/output/roundtrip-home
 
 echo "===== Showcase edit ====="
 diff -u "${WORK}/output/roundtrip-showcase-before.md" "${WORK}/output/roundtrip-showcase-after.md" || true
+
+echo "===== Strikethrough unchanged save ====="
+diff -u "${WORK}/output/roundtrip-strikethrough-before.md" "${WORK}/output/roundtrip-strikethrough-unchanged.md" || true
+
+echo "===== Strikethrough added ====="
+diff -u "${WORK}/output/roundtrip-strikethrough-before.md" "${WORK}/output/roundtrip-strikethrough-added.md" || true
+
+echo "===== Strikethrough removed ====="
+cat "${WORK}/output/roundtrip-strikethrough-removed.md"
 
 echo "===== Assertions ====="
 cat "${WORK}/output/roundtrip-assert.txt"

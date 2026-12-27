@@ -340,6 +340,70 @@ $showcase_deleted = file_get_contents( '/docs/showcase/index.md' );
 file_put_contents( '/output/roundtrip-showcase-deleted.md', $showcase_deleted );
 $report[] = ( false === strpos( $showcase_deleted, 'Inserted showcase paragraph.' ) && false !== strpos( $showcase_deleted, "1. Ordered item\n2. Second ordered item edited" ) ) ? 'PASS deleted paragraph keeps earlier blocks' : 'FAIL deleted paragraph keeps earlier blocks';
 
+$strike_page   = docs_md_roundtrip_page_by_path( 'roundtrip-strikethrough.md' );
+$strike_before = file_get_contents( '/docs/roundtrip-strikethrough.md' );
+$strike_html   = $strike_page ? $strike_page->post_content : '';
+file_put_contents( '/output/roundtrip-strikethrough.html', $strike_html );
+$report[] = ( $strike_page && false !== strpos( $strike_html, '<s>this phrase</s>' ) && false !== strpos( $strike_before, '~~this phrase~~' ) ) ? 'PASS strikethrough imports as s' : 'FAIL strikethrough imports as s';
+
+if ( $strike_page ) {
+	wp_update_post(
+		array(
+			'ID'           => $strike_page->ID,
+			'post_content' => wp_slash( $strike_page->post_content ),
+		)
+	);
+}
+$strike_unchanged = file_get_contents( '/docs/roundtrip-strikethrough.md' );
+file_put_contents( '/output/roundtrip-strikethrough-before.md', $strike_before );
+file_put_contents( '/output/roundtrip-strikethrough-unchanged.md', $strike_unchanged );
+$report[] = ( $strike_before === $strike_unchanged ) ? 'PASS strikethrough unchanged save' : 'FAIL strikethrough unchanged save';
+
+$strike_page = docs_md_roundtrip_page_by_path( 'roundtrip-strikethrough.md' );
+if ( $strike_page ) {
+	$edited = str_replace( 'Leave this paragraph alone.', 'Leave this <s>paragraph</s> alone.', $strike_page->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $strike_page->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$strike_added = file_get_contents( '/docs/roundtrip-strikethrough.md' );
+file_put_contents( '/output/roundtrip-strikethrough-added.md', $strike_added );
+$report[] = ( false !== strpos( $strike_added, '~~this phrase~~' ) && false !== strpos( $strike_added, 'Leave this ~~paragraph~~ alone.' ) ) ? 'PASS adding strikethrough writes tildes' : 'FAIL adding strikethrough writes tildes';
+
+$strike_page = docs_md_roundtrip_page_by_path( 'roundtrip-strikethrough.md' );
+if ( $strike_page ) {
+	$edited = str_replace( '<s>this phrase</s>', 'this phrase', $strike_page->post_content );
+	$edited = str_replace( '<s>paragraph</s>', 'paragraph', $edited );
+	wp_update_post(
+		array(
+			'ID'           => $strike_page->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$strike_removed = file_get_contents( '/docs/roundtrip-strikethrough.md' );
+file_put_contents( '/output/roundtrip-strikethrough-removed.md', $strike_removed );
+$report[] = ( false !== strpos( $strike_removed, "Keep this phrase marked.\n\nLeave this paragraph alone.\n" ) && false === strpos( $strike_removed, '~~' ) ) ? 'PASS removing strikethrough drops tildes' : 'FAIL removing strikethrough drops tildes';
+
+$showcase = docs_md_roundtrip_page_by_path( 'showcase/index.md' );
+$showcase_strike_before = file_get_contents( '/docs/showcase/index.md' );
+if ( $showcase ) {
+	$edited = str_replace( 'sample handbook.', 'sample <s>handbook</s>.', $showcase->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $showcase->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$showcase_strike_after = file_get_contents( '/docs/showcase/index.md' );
+file_put_contents( '/output/roundtrip-showcase-strike-before.md', $showcase_strike_before );
+file_put_contents( '/output/roundtrip-showcase-strike-after.md', $showcase_strike_after );
+$report[] = ( false !== strpos( $showcase_strike_after, 'sample ~~handbook~~.' ) && false !== strpos( $showcase_strike_after, '~~strikethrough~~' ) && false !== strpos( $showcase_strike_after, "1. Ordered item\n2. Second ordered item edited" ) ) ? 'PASS showcase strikethrough edit keeps untouched blocks' : 'FAIL showcase strikethrough edit keeps untouched blocks';
+
 file_put_contents( '/output/roundtrip-assert.txt', implode( "\n", $report ) . "\n" );
 
 /**

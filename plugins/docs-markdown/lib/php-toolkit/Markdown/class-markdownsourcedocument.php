@@ -236,10 +236,11 @@ class MarkdownSourceDocument {
 		for ( $edited_index = $edited_start; $edited_index < $edited_end; $edited_index++ ) {
 			$relative_index = $edited_index - $edited_start;
 			$original_index = $original_start + $relative_index;
-			if ( '' !== $markdown && ! preg_match( "/\n\n$/", $markdown ) ) {
+			$is_replacement = $relative_index < $original_available && isset( $this->units[ $original_index ] );
+			if ( ! $is_replacement && '' !== $markdown && ! preg_match( "/\n\n$/", $markdown ) ) {
 				$markdown .= preg_match( "/\n$/", $markdown ) ? "\n" : "\n\n";
 			}
-			if ( $relative_index < $original_available && isset( $this->units[ $original_index ] ) ) {
+			if ( $is_replacement ) {
 				$markdown .= $this->units[ $original_index ]->get_leading_trivia();
 				$markdown .= self::with_trailing_trivia(
 					self::markdown_for_block( $edited_blocks[ $edited_index ] ),
@@ -540,8 +541,8 @@ class MarkdownSourceDocument {
 	private static function canonical_inner_html( $html ) {
 		$html = (string) $html;
 		$html = str_ireplace(
-			array( '<b>', '</b>', '<i>', '</i>' ),
-			array( '<strong>', '</strong>', '<em>', '</em>' ),
+			array( '<b>', '</b>', '<i>', '</i>', '<del>', '</del>', '<strike>', '</strike>' ),
+			array( '<strong>', '</strong>', '<em>', '</em>', '<s>', '</s>', '<s>', '</s>' ),
 			$html
 		);
 		$html = preg_replace_callback(

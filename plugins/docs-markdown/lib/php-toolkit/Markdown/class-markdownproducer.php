@@ -326,6 +326,10 @@ class MarkdownProducer implements DataFormatProducer {
 
 				case '+DEL':
 				case '-DEL':
+				case '+S':
+				case '-S':
+				case '+STRIKE':
+				case '-STRIKE':
 					$markdown .= '~~';
 					break;
 
