@@ -12,7 +12,7 @@ Focus mode hides the desk chrome and leaves the current block in the center of t
 wp.data.dispatch('lumen-desk/editor').setFocusMode(true);
 ```
 
-Press the same control again to leave focus mode. The plugin does not store this choice on the server.
+Press the same control again to leave focus mode. The plugin does not `store` this choice on the server.
 
 ## Nested checklist
 
