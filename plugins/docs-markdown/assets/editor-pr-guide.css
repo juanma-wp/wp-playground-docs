@@ -50,6 +50,7 @@
 
 .docs-pr-guide__steps {
 	display: grid;
+	grid-template-columns: 1fr 1fr;
 	gap: 8px;
 	margin: 10px 0 0;
 	padding: 0;
@@ -61,24 +62,80 @@
 }
 
 .docs-pr-guide__step {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
 	padding: 8px 10px;
 	border-radius: 2px;
 	background: #fff;
 	border: 1px solid #dcdcde;
 }
 
-.docs-pr-guide__step.is-current {
+.docs-pr-guide__step.is-next {
 	border-color: #2271b1;
-	box-shadow: inset 3px 0 0 #2271b1;
+	background: #f0f6fc;
 }
 
 .docs-pr-guide__step.is-done {
 	border-color: #00a32a;
+	background: #edfaef;
+}
+
+.docs-pr-guide__step.is-waiting {
+	color: #646970;
+	background: #f6f7f7;
+}
+
+.docs-pr-guide__icon {
+	flex: 0 0 20px;
+	width: 20px;
+	height: 20px;
+	margin-top: 1px;
+}
+
+.docs-pr-guide__step.is-waiting .docs-pr-guide__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: #dcdcde;
+	color: #50575e;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.docs-pr-guide__step-heading {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 2px;
 }
 
 .docs-pr-guide__step strong {
-	display: block;
-	margin-bottom: 2px;
+	font-size: 13px;
+}
+
+.docs-pr-guide__pill {
+	border-radius: 999px;
+	padding: 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+}
+
+.docs-pr-guide__step.is-done .docs-pr-guide__pill {
+	background: #00a32a;
+	color: #fff;
+}
+
+.docs-pr-guide__step.is-next .docs-pr-guide__pill {
+	background: #2271b1;
+	color: #fff;
+}
+
+.docs-pr-guide__step.is-waiting .docs-pr-guide__pill {
+	background: #dcdcde;
+	color: #50575e;
 }
 
 .docs-pr-guide__step p {
@@ -90,8 +147,12 @@
 		padding: 10px 12px 12px;
 	}
 
+	.docs-pr-guide__steps {
+		grid-template-columns: 1fr;
+	}
+
+	/* The mobile header is already full. The guide below it carries the same action. */
 	.docs-pr-guide__header-button {
-		margin-right: 4px;
-		padding: 4px 8px;
+		display: none;
 	}
 }

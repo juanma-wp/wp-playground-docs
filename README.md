@@ -89,7 +89,7 @@ Then:
 2. Edit the current page in the block editor. The guide above the canvas names the Markdown file and the two steps: save, then open a pull request.
 3. Click **Save**. Saving writes the Markdown file. It does not create the pull request yet.
 4. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
-5. In the Playground bar at the bottom of the browser, click **Export**, then **Export to GitHub**. Connect GitHub if asked, check that the diff is under `docs/`, then click **Create pull request**.
+5. In the Playground bar at the bottom of the browser, click **Export**, then **Export to GitHub**. Connect GitHub if asked. The form is already filled in: leave the paths and options as they are, edit the commit message if you want, then click **Create pull request**.
 
 Exporting that pull request needs a GitHub account that can open pull requests on this repository. If the account cannot write to the repository, Playground may fall back to a fork and open the pull request from there, when the signed-in account is allowed to create that fork. A fork pull request is not the same as a branch on `juanma-wp/wp-playground-docs`.
 

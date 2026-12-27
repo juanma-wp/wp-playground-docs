@@ -80,7 +80,7 @@ function docs_md_render_propose_page() {
 			<li>Click <strong>Export</strong> in the Playground Dock.</li>
 			<li>Click <strong>Export to GitHub</strong>.</li>
 			<li>If Playground asks, click <strong>Connect your GitHub account</strong> and approve access.</li>
-			<li>Confirm the form is exporting specific paths from <code>/docs</code> to <code>juanma-wp/wp-playground-docs</code>, with pull request action <strong>create</strong>.</li>
+			<li>Leave the pre-filled fields as they are. You can edit the commit message.</li>
 			<li>Click <strong>Create pull request</strong>.</li>
 		</ol>
 		<p>The pull request should contain only files under <code>docs/</code>. After Playground finishes, open the pull request link it shows.</p>
@@ -143,13 +143,13 @@ function docs_md_enqueue_editor_guide() {
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.css',
 		array(),
-		'0.1.1'
+		'0.1.3'
 	);
 	wp_enqueue_script(
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.js',
 		array( 'wp-data', 'wp-editor' ),
-		'0.1.1',
+		'0.1.3',
 		true
 	);
 	wp_localize_script(

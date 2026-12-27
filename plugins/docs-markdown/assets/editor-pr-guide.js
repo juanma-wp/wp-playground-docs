@@ -85,12 +85,12 @@
 		if (!first.done || state.dirty || state.saving || !state.published) {
 			return {
 				current: false,
-				text: 'Save first. Then use the Playground bar at the bottom of the browser: click Export, then Export to GitHub.',
+				text: 'Save first. Then click Export, then Export to GitHub. The form is already filled in.',
 			};
 		}
 		return {
 			current: true,
-			text: 'In the Playground bar at the bottom, click Export, then Export to GitHub. Connect GitHub if asked, check that the diff is under docs/, then click Create pull request.',
+			text: 'Click Export, then Export to GitHub. All fields are already filled in. Leave them as they are, edit the commit message if you want, then click Create pull request.',
 		};
 	}
 
@@ -150,7 +150,7 @@
 
 		var first = stepOne(state);
 		var second = stepTwo(state, first);
-		var signature = [path, collapsed, first.text, second.text, first.current, second.current].join('|');
+		var signature = [path, collapsed, first.text, second.text, first.current, first.done, second.current].join('|');
 		if (signature === lastSignature && root.childNodes.length) {
 			return;
 		}
@@ -190,20 +190,45 @@
 
 		var steps = document.createElement('ol');
 		steps.className = 'docs-pr-guide__steps';
-		steps.append(stepItem('1. Save to Markdown', first.text, first.current, first.done));
-		steps.append(stepItem('2. Open the GitHub pull request', second.text, second.current, false));
+		steps.append(stepItem(1, 'Save to Markdown', first.text, first.done ? 'done' : 'next'));
+		steps.append(stepItem(2, 'Open the GitHub pull request', second.text, second.current ? 'next' : 'waiting'));
 		root.append(bar, steps);
 	}
 
-	function stepItem(title, text, current, done) {
+	function stepItem(number, title, text, state) {
 		var item = document.createElement('li');
-		item.className = 'docs-pr-guide__step' + (current ? ' is-current' : '') + (done ? ' is-done' : '');
+		item.className = 'docs-pr-guide__step is-' + state;
+		item.append(stepIcon(number, state));
+
+		var body = document.createElement('div');
+		body.className = 'docs-pr-guide__step-body';
+		var heading = document.createElement('div');
+		heading.className = 'docs-pr-guide__step-heading';
 		var strong = document.createElement('strong');
 		strong.textContent = title;
+		var pill = document.createElement('span');
+		pill.className = 'docs-pr-guide__pill';
+		pill.textContent = state === 'done' ? 'Done' : state === 'next' ? 'Next step' : 'Waiting';
+		heading.append(strong, pill);
 		var paragraph = document.createElement('p');
 		paragraph.textContent = text;
-		item.append(strong, paragraph);
+		body.append(heading, paragraph);
+		item.append(body);
 		return item;
+	}
+
+	function stepIcon(number, state) {
+		var icon = document.createElement('span');
+		icon.className = 'docs-pr-guide__icon';
+		icon.setAttribute('aria-hidden', 'true');
+		if (state === 'done') {
+			icon.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20"><circle cx="10" cy="10" r="9" fill="#00a32a"/><path d="M6 10.2l2.4 2.4 5.2-5.4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+		} else if (state === 'next') {
+			icon.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20"><circle cx="10" cy="10" r="9" fill="#2271b1"/><path d="M8 6.5L12.5 10 8 13.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+		} else {
+			icon.textContent = String(number);
+		}
+		return icon;
 	}
 
 	function start() {
