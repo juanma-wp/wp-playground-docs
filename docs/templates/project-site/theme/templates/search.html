@@ -1,0 +1,27 @@
+<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","layout":{"type":"default"}} -->
+<main id="main" class="wp-block-group">
+	<!-- wp:group {"className":"wrap index-wrap","layout":{"type":"default"}} -->
+	<div class="wp-block-group wrap index-wrap">
+		<!-- wp:post-title {"level":1} /-->
+		<!-- wp:html -->
+		<form class="search-form" id="search-form" role="search" action="" method="get">
+		<label class="sr-only" for="search-input">Search the documentation and guides</label>
+		<div class="search-field"><input id="search-input" type="search" name="q" placeholder="Search the docs and guides…" autocomplete="off"></div>
+		<div class="chips" id="search-kinds" role="group" aria-label="Filter results">
+		<button type="button" class="chip" data-kind="" aria-pressed="true">Everything</button>
+		<button type="button" class="chip" data-kind="Docs" aria-pressed="false">Docs</button>
+		<button type="button" class="chip" data-kind="Guide" aria-pressed="false">Guides</button>
+		</div>
+		<p class="search-count" id="search-count" role="status"></p>
+		</form>
+		<ul class="search-results" id="search-results"></ul>
+		<!-- /wp:html -->
+		<!-- wp:post-content /-->
+	</div>
+	<!-- /wp:group -->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->

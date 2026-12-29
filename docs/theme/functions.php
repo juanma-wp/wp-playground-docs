@@ -57,6 +57,9 @@ function playground_docs_wrap_doc_chrome( $content, $block ) {
 	if ( ! $post_id || 'page' !== get_post_type( $post_id ) ) {
 		return $content;
 	}
+	if ( function_exists( 'docs_md_page_section' ) && 'landing' === docs_md_page_section( $post_id )['type'] ) {
+		return $content;
+	}
 	static $wrapped = array();
 	if ( isset( $wrapped[ $post_id ] ) ) {
 		return $content;
@@ -141,6 +144,9 @@ function playground_docs_ordered_pages() {
 	);
 	$by_parent = array();
 	foreach ( $pages as $page ) {
+		if ( function_exists( 'docs_md_page_section' ) && 'docs' !== docs_md_page_section( $page->ID )['type'] ) {
+			continue;
+		}
 		$by_parent[ (int) $page->post_parent ][] = $page;
 	}
 
@@ -188,6 +194,14 @@ function playground_docs_edit_url( $markdown_path ) {
 	$kit_dir   = ! empty( $config['kitDir'] ) ? trim( $config['kitDir'], '/' ) : 'docs';
 	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
 
+	$export_paths = array( $content, $theme_dir );
+	if ( function_exists( 'docs_md_site_sections' ) ) {
+		foreach ( docs_md_site_sections() as $section ) {
+			$export_paths[] = $section['contentDir'];
+		}
+	}
+	$export_paths = array_values( array_unique( $export_paths ) );
+
 	$params = array(
 		'blueprint-url'              => $blueprint,
 		'storage'                    => 'temp',
@@ -202,7 +216,31 @@ function playground_docs_edit_url( $markdown_path ) {
 		'ghexport-allow-include-zip' => 'no',
 	);
 
-	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 ) . '&ghexport-path=' . rawurlencode( $content ) . '&ghexport-path=' . rawurlencode( $theme_dir );
+	$url = 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
+	foreach ( $export_paths as $export_path ) {
+		$url .= '&ghexport-path=' . rawurlencode( $export_path );
+	}
+	return $url;
+}
+
+add_filter( 'render_block', 'playground_docs_header_docs_link', 16, 2 );
+/**
+ * Add a Docs link on sites that publish documentation under a prefix.
+ *
+ * @param string $content Block HTML.
+ * @param array  $block   Parsed block.
+ * @return string
+ */
+function playground_docs_header_docs_link( $content, $block ) {
+	if ( false === strpos( $content, 'docs-header-tools' ) || ! function_exists( 'docs_md_section_by_type' ) ) {
+		return $content;
+	}
+	$docs = docs_md_section_by_type( 'docs' );
+	if ( ! $docs || '/' === $docs['path'] || false !== strpos( $content, 'docs-section-link' ) ) {
+		return $content;
+	}
+	$link = '<a class="docs-section-link" href="' . esc_url( home_url( $docs['path'] ) ) . '">Docs</a>';
+	return preg_replace( '#(<div class="docs-header-tools">)#', '$1' . $link, $content, 1 );
 }
 
 // Pagefind tags are injected by scripts/cleanup-static-site.php after the

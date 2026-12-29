@@ -58,6 +58,8 @@ function docs_md_site_config() {
 	return $config;
 }
 
+require_once __DIR__ . '/sections.php';
+
 /**
  * One config value.
  *

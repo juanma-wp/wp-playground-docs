@@ -15,7 +15,7 @@ docs/*.md  --import-->  WordPress pages  --StillPress-->  static HTML
      +---- MarkdownSourceDocument patch ----+
 ```
 
-1. **Source.** Each page is a Markdown file with YAML frontmatter: `title`, `order`, `slug`. Folders are the hierarchy. `index.md` is the folder page. Images live in `content/assets/`. Paths come from `docs-site.json`.
+1. **Source.** Each page is a Markdown file with YAML frontmatter: `title`, `order`, `slug`. Folders are the hierarchy. `index.md` is the folder page. Images live in `content/assets/`. Paths come from `docs-site.json`. A config without `sections` publishes that Markdown at the site root. Optional `sections` can add a landing page at `/` and publish the docs under `/docs/`. See [`templates/README.md`](templates/README.md).
 2. **Edit.** “Edit this page” opens the current page in Playground’s block editor. After saving, “Propose these changes” opens Playground’s Export to GitHub window. The Site Editor can change global styles, templates, template parts, and patterns. Saving there writes those changes into the configured theme folder. The edit blueprint and export paths are generated from `docs-site.json`.
 3. **Build.** On push to `main`, or when run by hand, GitHub Actions runs `docs/scripts/build-static-site.sh`, which imports the content folder, renders the block theme, exports static HTML with relative URLs, and runs Pagefind.
 
@@ -124,7 +124,8 @@ bash docs/scripts/roundtrip-test.sh
 
 | Path | Role |
 | --- | --- |
-| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, and site title |
+| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, and optional `sections` |
+| `docs/templates/` | Starting configs for docs-only, landing-plus-docs, and landing-only sites |
 | `docs/content/` | Markdown source and `content/assets/` |
 | `docs/theme/` | Block theme: sidebar page list, mobile hamburger drawer, search mount, edit URL helper |
 | `docs/plugins/docs-markdown/` | Import Markdown, write saves back to `.md` |
