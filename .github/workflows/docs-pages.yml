@@ -50,9 +50,6 @@ jobs:
           test -f "${site}/demos/project-site/docs/index.html"
           test -f "${site}/demos/project-site/blog/index.html"
           test -f "${site}/demos/project-site/search/index.html"
-      - name: Assemble pull request previews
-        if: inputs.deploy
-        run: bash "${{ inputs.kit-dir }}/scripts/assemble-pages-previews.sh" "${{ inputs.kit-dir }}/output/site"
       - uses: actions/upload-pages-artifact@v3
         if: inputs.deploy
         with:

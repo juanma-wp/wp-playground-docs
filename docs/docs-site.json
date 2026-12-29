@@ -8,11 +8,6 @@
 	"playgroundThemeRoot": "/site/theme",
 	"siteTitle": "Playground Docs Kit",
 	"pagesBasePath": "/",
-	"preview": {
-		"pathPrefix": "pr-preview",
-		"branch": "pr-previews",
-		"baseUrl": "https://juanma-wp.github.io/wp-playground-docs/"
-	},
 	"sections": [
 		{
 			"id": "landing",

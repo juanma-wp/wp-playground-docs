@@ -134,12 +134,13 @@ bash docs/scripts/roundtrip-test.sh
 | `docs/blueprints/edit.json` | Browser Playground edit session, generated from `docs-site.json` |
 | `docs/blueprints/build.json` | CLI static export, generated from `docs-site.json` |
 | `docs/blueprints/serve.json` | Local Playground server, generated from `docs-site.json` |
-| `docs/scripts/generate-blueprints.php` | Writes the three blueprints from `docs-site.json` |
+| `docs/blueprints/preview.json` | Read-only Playground preview of the frontend, generated from `docs-site.json` |
+| `docs/scripts/generate-blueprints.php` | Writes the blueprints from `docs-site.json` |
 | `docs/scripts/build-static-site.sh` | Export, cleanup, Pagefind, `.nojekyll` |
 | `docs/workflows/pages.yml` | Template workflow for a host repository |
-| `docs/workflows/pr-preview.yml` | Template workflow that stores pull request previews |
+| `docs/workflows/pr-preview.yml` | Template workflow that comments with Playground preview links |
 | `.github/workflows/pages.yml` | Host workflow that builds and deploys Pages |
-| `.github/workflows/pr-preview.yml` | Builds a preview for same-repository pull requests |
+| `.github/workflows/pr-preview.yml` | Comments on same-repository pull requests with Playground preview links |
 
 ## Round-trip fidelity
 
@@ -230,13 +231,13 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 
 The Pages workflow writes `.nojekyll` into the artifact.
 
-Pull request previews are stored on the `pr-previews` branch and published under `pr-preview/pr-N/` by the Pages deploy on `main`. The preview workflow posts one sticky comment with the preview URL, the Playground preview link, and the changed pages. Fork pull requests are not published. Netlify and Cloudflare Pages can use their own deploy previews from the same `docs/output/site` folder. See the marketing docs page on pull request previews.
+Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with those links and one Edit in Playground link. Fork pull requests are skipped. See the marketing docs page on pull request previews.
 
 `actions/configure-pages` runs with `enablement: true`. The default workflow token often cannot create a Pages site. That step is allowed to fail so the static build still runs. The deploy step still needs Pages to be enabled with source **GitHub Actions**.
 
 ## Manual steps
 
-1. GitHub Pages is enabled for this repository, with source **GitHub Actions** and URL [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/). The `github-pages` environment currently allows deployments from `main` only. Preview publishing stores builds on `pr-previews` and asks the Pages workflow on `main` to republish, so that allowlist can stay unchanged after `main` knows how to assemble previews.
+1. GitHub Pages is enabled for this repository, with source **GitHub Actions** and URL [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/).
 2. Set the repository homepage to [https://juanma-wp.github.io/wp-playground-docs/](https://juanma-wp.github.io/wp-playground-docs/) if it is still empty. This environment can read the repository but cannot change that setting.
 3. The Pages workflow runs on `main`. It can also be started by hand with **workflow_dispatch**.
 4. The first Playground edit session needs a GitHub login with permission to open a pull request on this repository.

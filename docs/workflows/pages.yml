@@ -31,8 +31,6 @@ jobs:
           enablement: true
       - name: Build static site
         run: bash docs/scripts/build-pages-site.sh
-      - name: Assemble pull request previews
-        run: bash docs/scripts/assemble-pages-previews.sh docs/output/site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/output/site
