@@ -17,8 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/includes/site-config.php';
+
 if ( ! defined( 'DOCS_ROOT' ) ) {
-	define( 'DOCS_ROOT', '/docs' );
+	define( 'DOCS_ROOT', docs_md_site_config_value( 'playgroundContentRoot' ) ?: '/docs/content' );
 }
 
 require_once __DIR__ . '/lib/autoload.php';
@@ -28,7 +30,6 @@ require_once __DIR__ . '/includes/directives.php';
 require_once __DIR__ . '/includes/code-blocks.php';
 require_once __DIR__ . '/includes/lifecycle.php';
 require_once __DIR__ . '/includes/propose.php';
-require_once __DIR__ . '/includes/site-config.php';
 require_once __DIR__ . '/includes/theme-save.php';
 
 const DOCS_MD_PATH_META   = '_docs_md_path';
@@ -738,7 +739,10 @@ function docs_md_link_target_key( $url, $relative ) {
 
 function docs_md_find_markdown_target( $path ) {
 	$path = rawurldecode( trim( (string) $path, '/' ) );
-	if ( str_starts_with( $path, 'docs/' ) ) {
+	$content_prefix = trim( docs_md_site_config_value( 'contentDir' ), '/' ) . '/';
+	if ( str_starts_with( $path, $content_prefix ) ) {
+		$path = substr( $path, strlen( $content_prefix ) );
+	} elseif ( str_starts_with( $path, 'docs/' ) ) {
 		$path = substr( $path, strlen( 'docs/' ) );
 	}
 	if ( '' === $path || 'docs' === $path ) {
@@ -770,7 +774,10 @@ function docs_md_resolve_relative_path( $from_file, $url ) {
 	$url = preg_replace( '/[?#].*$/', '', $url );
 	if ( str_starts_with( $url, '/' ) ) {
 		$path = ltrim( $url, '/' );
-		if ( str_starts_with( $path, 'docs/' ) ) {
+		$prefix = trim( docs_md_site_config_value( 'contentDir' ), '/' ) . '/';
+		if ( str_starts_with( $path, $prefix ) ) {
+			$path = substr( $path, strlen( $prefix ) );
+		} elseif ( str_starts_with( $path, 'docs/' ) ) {
 			$path = substr( $path, strlen( 'docs/' ) );
 		}
 		return $path;

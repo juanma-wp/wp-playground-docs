@@ -2,12 +2,13 @@
 # Run the edit blueprint flow in Playground CLI with the same WP/PHP versions.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$(cd "$(dirname "$0")" && pwd)/kit-paths.sh"
+ROOT="${KIT}"
 CLI_PACKAGE="${PLAYGROUND_CLI_PACKAGE:-@wp-playground/cli@latest}"
 WORK="$(mktemp -d)"
 OUT="${WORK}/out"
 mkdir -p "${OUT}"
-cp -a "${ROOT}/docs" "${WORK}/docs"
+cp -a "${CONTENT_DIR}" "${WORK}/content"
 
 python3 - << PY
 import json
@@ -61,13 +62,13 @@ steps = []
 for step in blueprint["steps"]:
     if step.get("step") == "unzip":
         continue
-    if step.get("step") == "runPHP" and "wp-playground-docs-main/docs" in step.get("code", ""):
+    if step.get("step") == "runPHP" and "/content" in step.get("code", ""):
         continue
     if step.get("step") == "writeFiles" and step.get("writeToPath") == "/docs":
         continue
     if step.get("step") == "installTheme":
         continue
-    if step.get("step") == "installPlugin" and (step.get("pluginData") or {}).get("path") == "plugins/docs-markdown":
+    if step.get("step") == "installPlugin" and (step.get("pluginData") or {}).get("path", "").endswith("plugins/docs-markdown"):
         continue
     if step.get("step") == "writeFile" and step.get("path") == "/site-plugins.json":
         continue
@@ -87,8 +88,8 @@ fi
 
 npx --yes "${CLI_PACKAGE}" run-blueprint \
 	--blueprint="${WORK}/edit-ci.json" \
-	--mount="${WORK}/docs:/docs" \
-	--mount="${ROOT}/theme:/wordpress/wp-content/themes/playground-docs" \
+	--mount="${WORK}/content:${CONTENT_ROOT}" \
+	--mount="${THEME_DIR}:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
 	--mount="${ROOT}/site-plugins.json:/site-plugins.json" \
 	--mount="${ROOT}/docs-site.json:/docs-site.json" \

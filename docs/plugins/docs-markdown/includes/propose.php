@@ -74,7 +74,7 @@ function docs_md_render_propose_page() {
 	?>
 	<div class="wrap docs-propose">
 		<h1>Propose these changes</h1>
-		<p>Saving a page writes Markdown under <code>docs/</code> in this Playground. It does not open a pull request by itself.</p>
+		<p>Saving a page writes Markdown under <code><?php echo esc_html( docs_md_site_config_value( 'contentDir' ) ); ?>/</code>. It does not open a pull request by itself.</p>
 		<p>Playground’s export window belongs to the Playground toolbar, outside the editor frame. Open it from the bar at the bottom of the browser:</p>
 		<ol>
 			<li>Click <strong>Export</strong> in the Playground Dock.</li>
@@ -83,7 +83,7 @@ function docs_md_render_propose_page() {
 			<li>Leave the pre-filled fields as they are. You can edit the commit message.</li>
 			<li>Click <strong>Create pull request</strong>.</li>
 		</ol>
-		<p>The pull request can contain <code>docs/</code> and <code>theme/</code>. After Playground finishes, open the pull request link it shows.</p>
+		<p>The pull request can contain <code><?php echo esc_html( docs_md_site_config_value( 'contentDir' ) ); ?>/</code> and <code><?php echo esc_html( docs_md_site_config_value( 'themeDir' ) ); ?>/</code>. After Playground finishes, open the pull request link it shows.</p>
 	</div>
 	<?php
 }
@@ -118,7 +118,7 @@ function docs_md_propose_notice() {
 	}
 	$url = admin_url( 'admin.php?page=docs-propose' );
 	echo '<div class="notice notice-info"><p>';
-	echo esc_html( 'When you finish editing, use Propose these changes to open a pull request on juanma-wp/wp-playground-docs. The pull request can include docs/ and theme/.' );
+	echo esc_html( 'When you finish editing, use Propose these changes to open a pull request on ' . docs_md_site_config_value( 'repository' ) . '. The pull request can include ' . docs_md_site_config_value( 'contentDir' ) . '/ and ' . docs_md_site_config_value( 'themeDir' ) . '/.' );
 	echo ' <a href="' . esc_url( $url ) . '">Propose these changes</a>';
 	echo '</p></div>';
 }
@@ -175,8 +175,8 @@ function docs_md_enqueue_editor_guide() {
 			'restRoot'   => esc_url_raw( rest_url() ),
 			'nonce'      => wp_create_nonce( 'wp_rest' ),
 			'siteEditor' => $site_editor,
-			'themeDir'   => function_exists( 'docs_md_site_config_value' ) ? docs_md_site_config_value( 'themeDir' ) : 'theme',
-			'contentDir' => function_exists( 'docs_md_site_config_value' ) ? docs_md_site_config_value( 'contentDir' ) : 'docs',
+			'themeDir'   => docs_md_site_config_value( 'themeDir' ),
+			'contentDir' => docs_md_site_config_value( 'contentDir' ),
 		)
 	);
 }
