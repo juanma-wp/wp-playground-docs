@@ -189,31 +189,6 @@ $serve = array(
 	),
 );
 
-$preview = $edit;
-$preview['landingPage'] = '/';
-$preview['login']       = false;
-$preview['steps']       = array_values(
-	array_filter(
-		$preview['steps'],
-		static function ( $step ) {
-			$slug = $step['pluginData']['slug'] ?? '';
-			return 'create-block-theme' !== $slug;
-		}
-	)
-);
-foreach ( $preview['steps'] as $index => $step ) {
-	if ( ( $step['step'] ?? '' ) !== 'defineWpConfigConsts' ) {
-		continue;
-	}
-	$preview['steps'][ $index ]['consts']['WP_DEBUG']         = false;
-	$preview['steps'][ $index ]['consts']['WP_DEBUG_LOG']     = false;
-	$preview['steps'][ $index ]['consts']['WP_DEBUG_DISPLAY'] = false;
-}
-$last = count( $preview['steps'] ) - 1;
-if ( isset( $preview['steps'][ $last ]['code'] ) ) {
-	$preview['steps'][ $last ]['code'] = str_replace( 'Edit setup failed:', 'Preview setup failed:', $preview['steps'][ $last ]['code'] );
-}
-
 $site_plugins = json_decode( (string) file_get_contents( $kit . '/site-plugins.json' ), true );
 $plugin_steps = array();
 if ( is_array( $site_plugins ) && ! empty( $site_plugins['plugins'] ) ) {
@@ -248,6 +223,33 @@ foreach ( $edit['steps'] as $index => $step ) {
 	}
 }
 array_splice( $edit['steps'], $insert_at, 0, $plugin_steps );
+
+// Preview is the published frontend: same theme, templates, and site plugins,
+// without the editor plugin or a login.
+$preview = $edit;
+$preview['landingPage'] = '/';
+$preview['login']       = false;
+$preview['steps']       = array_values(
+	array_filter(
+		$preview['steps'],
+		static function ( $step ) {
+			$slug = $step['pluginData']['slug'] ?? '';
+			return 'create-block-theme' !== $slug;
+		}
+	)
+);
+foreach ( $preview['steps'] as $index => $step ) {
+	if ( ( $step['step'] ?? '' ) !== 'defineWpConfigConsts' ) {
+		continue;
+	}
+	$preview['steps'][ $index ]['consts']['WP_DEBUG']         = false;
+	$preview['steps'][ $index ]['consts']['WP_DEBUG_LOG']     = false;
+	$preview['steps'][ $index ]['consts']['WP_DEBUG_DISPLAY'] = false;
+}
+$last = count( $preview['steps'] ) - 1;
+if ( isset( $preview['steps'][ $last ]['code'] ) ) {
+	$preview['steps'][ $last ]['code'] = str_replace( 'Edit setup failed:', 'Preview setup failed:', $preview['steps'][ $last ]['code'] );
+}
 
 $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 if ( ! is_dir( $blueprint_dir ) ) {

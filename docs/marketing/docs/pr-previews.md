@@ -22,4 +22,4 @@ Fork pull requests are skipped. Their workflow token is read-only, so the commen
 
 ## Blueprint
 
-`php docs/scripts/generate-blueprints.php` writes `preview.json` with the other blueprints. The preview blueprint installs the theme and plugins, imports the Markdown, and lands on `/` without logging in. Set `DOCS_SITE_REF` to a commit SHA to pin the repository archive and theme to that commit.
+`php docs/scripts/generate-blueprints.php` writes `preview.json` with the other blueprints. The preview blueprint installs the theme, the Markdown plugin, and the frontend site plugins, imports the Markdown, and lands on `/` without logging in. Each page opens in its assigned template. Set `DOCS_SITE_REF` to a commit SHA to pin the repository archive and theme to that commit.
