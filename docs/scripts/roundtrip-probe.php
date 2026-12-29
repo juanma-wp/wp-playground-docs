@@ -151,7 +151,7 @@ $allowed   = docs_md_allowed_block_types(
 		'post' => $home_page,
 	)
 );
-$expected_allowed = array( 'core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'core/quote', 'core/code', 'core/image', 'core/table', 'core/separator', 'core/details', 'kevinbatdorf/code-block-pro', 'core/embed' );
+$expected_allowed = array( 'core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'core/quote', 'core/code', 'core/image', 'core/table', 'core/separator', 'core/details', 'kevinbatdorf/code-block-pro', 'core/embed', 'core/html' );
 sort( $allowed );
 sort( $expected_allowed );
 file_put_contents( '/output/roundtrip-allowed-blocks.json', wp_json_encode( $allowed ) );

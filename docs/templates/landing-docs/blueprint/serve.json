@@ -1,0 +1,22 @@
+{
+    "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+    "landingPage": "/",
+    "login": true,
+    "preferredVersions": {
+        "wp": "latest",
+        "php": "8.3"
+    },
+    "steps": [
+        {
+            "step": "defineWpConfigConsts",
+            "consts": {
+                "DOCS_ROOT": "/site/docs",
+                "DOCS_SITE_CONFIG": "/docs-site.json"
+            }
+        },
+        {
+            "step": "runPHP",
+            "code": "<?php require \"/wordpress/wp-load.php\"; require_once ABSPATH . \"wp-admin/includes/plugin.php\"; switch_theme(\"playground-docs\"); activate_plugin(\"docs-markdown/docs-markdown.php\"); require \"/install-site-plugins.php\"; update_option(\"blogname\", 'Lumen Desk'); update_option(\"permalink_structure\", \"/%postname%/\"); docs_md_import(); $admin = get_user_by( \"login\", \"admin\" ); if ( $admin ) { $prefs = get_user_meta( $admin->ID, \"wp_persisted_preferences\", true ); if ( ! is_array( $prefs ) ) { $prefs = array(); } foreach ( array( \"core\", \"core/edit-post\", \"core/edit-site\" ) as $scope ) { if ( empty( $prefs[ $scope ] ) || ! is_array( $prefs[ $scope ] ) ) { $prefs[ $scope ] = array(); } $prefs[ $scope ][\"welcomeGuide\"] = false; $prefs[ $scope ][\"welcomeGuideTemplate\"] = false; } update_user_meta( $admin->ID, \"wp_persisted_preferences\", $prefs ); } flush_rewrite_rules();"
+        }
+    ]
+}

@@ -9,6 +9,15 @@ WORK="$(mktemp -d)"
 OUT="${WORK}/out"
 mkdir -p "${OUT}"
 cp -a "${CONTENT_DIR}" "${WORK}/content"
+python3 - << PY
+import json
+from pathlib import Path
+config = json.loads(Path("${ROOT}/docs-site.json").read_text())
+config.pop("sections", None)
+config["contentDir"] = "docs/content"
+config["playgroundContentRoot"] = "${CONTENT_ROOT}"
+Path("${WORK}/docs-site.json").write_text(json.dumps(config))
+PY
 
 python3 - << PY
 import json
@@ -92,7 +101,7 @@ npx --yes "${CLI_PACKAGE}" run-blueprint \
 	--mount="${THEME_DIR}:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
 	--mount="${ROOT}/site-plugins.json:/site-plugins.json" \
-	--mount="${ROOT}/docs-site.json:/docs-site.json" \
+	--mount="${WORK}/docs-site.json:/docs-site.json" \
 	--mount="${WORK}/assert.php:/assert.php" \
 	--mount="${OUT}:/out" \
 	--login

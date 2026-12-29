@@ -100,7 +100,10 @@ function docs_md_directive_block_to_markdown( array $block ) {
 	$name = (string) ( $block['blockName'] ?? '' );
 	foreach ( docs_markdown_directives() as $directive ) {
 		if ( ( $directive['block'] ?? '' ) === $name && ! empty( $directive['to_markdown'] ) ) {
-			return (string) call_user_func( $directive['to_markdown'], $block );
+			$markdown = (string) call_user_func( $directive['to_markdown'], $block );
+			if ( '' !== $markdown ) {
+				return $markdown;
+			}
 		}
 	}
 	return '';
@@ -233,6 +236,70 @@ function docs_md_directive_chunk_text( array $chunk ) {
 }
 
 /**
+ * Build an HTML block that frames a live static demo.
+ *
+ * @param array $directive Parsed directive.
+ * @return array|null
+ */
+function docs_md_demo_directive_to_block( array $directive ) {
+	$src  = $directive['attrs']['src'] ?? '';
+	$edit = $directive['attrs']['edit'] ?? '';
+	$open = $directive['attrs']['open'] ?? $src;
+	if ( '' === $src ) {
+		return null;
+	}
+	$html  = '<div class="docs-demo">';
+	$html .= '<iframe class="docs-demo-frame" src="' . esc_url( $src ) . '" title="Live demo" loading="lazy"></iframe>';
+	$html .= '<p class="docs-demo-links"><a class="docs-demo-button" href="' . esc_url( $open ) . '">Open full demo</a>';
+	if ( '' !== $edit ) {
+		$html .= ' <a class="docs-demo-button" href="' . esc_url( $edit ) . '">Edit in Playground</a>';
+	}
+	$html .= '</p></div>';
+	return array(
+		'blockName'    => 'core/html',
+		'attrs'        => array(
+			'docsDemo' => array(
+				'src'  => $src,
+				'open' => $open,
+				'edit' => $edit,
+			),
+		),
+		'innerBlocks'  => array(),
+		'innerHTML'    => $html,
+		'innerContent' => array( $html ),
+	);
+}
+
+/**
+ * Serialize a demo HTML block back to a demo directive.
+ *
+ * @param array $block Parsed block.
+ * @return string
+ */
+function docs_md_demo_block_to_markdown( array $block ) {
+	$html = (string) ( $block['innerHTML'] ?? '' );
+	if ( false === strpos( $html, 'docs-demo-frame' ) ) {
+		return '';
+	}
+	$demo = $block['attrs']['docsDemo'] ?? array();
+	$src  = $demo['src'] ?? '';
+	if ( '' === $src && preg_match( '/src="([^"]+)"/', $html, $match ) ) {
+		$src = $match[1];
+	}
+	if ( '' === $src ) {
+		return '';
+	}
+	$attrs = 'src="' . $src . '"';
+	if ( ! empty( $demo['open'] ) && $demo['open'] !== $src ) {
+		$attrs .= ' open="' . $demo['open'] . '"';
+	}
+	if ( ! empty( $demo['edit'] ) ) {
+		$attrs .= ' edit="' . $demo['edit'] . '"';
+	}
+	return ':::demo{' . $attrs . "}\n[Open full demo](" . ( $demo['open'] ?? $src ) . ")\n:::";
+}
+
+/**
  * Build a core/embed block from an embed directive.
  *
  * @param array $directive Parsed directive.
@@ -323,6 +390,15 @@ function docs_md_embed_provider( $url ) {
  * Register the built-in embed directive, fence enhancer, and toc feature.
  */
 function docs_md_register_builtin_extensions() {
+	docs_markdown_register_directive(
+		'demo',
+		array(
+			'block'       => 'core/html',
+			'to_block'    => 'docs_md_demo_directive_to_block',
+			'to_markdown' => 'docs_md_demo_block_to_markdown',
+		)
+	);
+
 	docs_markdown_register_directive(
 		'embed',
 		array(

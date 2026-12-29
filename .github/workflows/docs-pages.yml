@@ -35,13 +35,21 @@ jobs:
         with:
           enablement: true
       - name: Build static site
-        run: bash "${{ inputs.kit-dir }}/scripts/build-static-site.sh"
+        run: bash "${{ inputs.kit-dir }}/scripts/build-pages-site.sh"
       - name: Check static export
         run: |
           site="${{ inputs.kit-dir }}/output/site"
           test -f "${site}/index.html"
           test -f "${site}/.nojekyll"
           test -d "${site}/pagefind"
+          test -f "${site}/demos/docs-only/index.html"
+          test -f "${site}/demos/landing-docs/index.html"
+          test -f "${site}/demos/landing-only/index.html"
+          test -f "${site}/demos/mini-blog/index.html"
+          test -f "${site}/demos/project-site/index.html"
+          test -f "${site}/demos/project-site/docs/index.html"
+          test -f "${site}/demos/project-site/blog/index.html"
+          test -f "${site}/demos/project-site/search/index.html"
       - uses: actions/upload-pages-artifact@v3
         if: inputs.deploy
         with:
