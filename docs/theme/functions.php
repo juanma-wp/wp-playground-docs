@@ -181,11 +181,12 @@ function playground_docs_enqueue_assets() {
  */
 function playground_docs_edit_url( $markdown_path ) {
 	$config    = function_exists( 'docs_md_site_config' ) ? docs_md_site_config() : array();
-	$repo      = ! empty( $config['repository'] ) ? $config['repository'] : 'juanma-wp/wp-playground-docs';
+	$repo      = ! empty( $config['repository'] ) ? $config['repository'] : '';
 	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
-	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs';
-	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'theme';
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/blueprints/edit.json';
+	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs/content';
+	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'docs/theme';
+	$kit_dir   = ! empty( $config['kitDir'] ) ? trim( $config['kitDir'], '/' ) : 'docs';
+	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
 
 	$params = array(
 		'blueprint-url'              => $blueprint,

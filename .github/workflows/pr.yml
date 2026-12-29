@@ -16,31 +16,33 @@ jobs:
         with:
           node-version: 24
       - name: Build static site
-        run: bash scripts/build-static-site.sh
+        run: bash docs/scripts/build-static-site.sh
       - name: Check static export
         run: |
-          test -f output/site/index.html
-          test -f output/site/wp-content/plugins/juanma-floating-toc/assets/css/toc.css
-          test -f output/site/wp-content/plugins/juanma-floating-toc/assets/js/toc.js
-          grep -q 'aftoc' output/site/showcase/index.html
-          grep -q 'wp-block-kevinbatdorf-code-block-pro' output/site/showcase/index.html
-          grep -q 'class="shiki' output/site/showcase/index.html
-          grep -q 'code-block-pro-copy-button' output/site/showcase/index.html
-          test -f output/site/wp-content/plugins/code-block-pro/build/front/front.js
-          grep -q 'kevinbatdorf-code-block-pro-view-script' output/site/showcase/index.html
-          grep -q 'kevinbatdorf-code-block-pro-style' output/site/showcase/index.html
+          test -f docs/output/site/index.html
+          test -f docs/output/site/wp-content/plugins/juanma-floating-toc/assets/css/toc.css
+          test -f docs/output/site/wp-content/plugins/juanma-floating-toc/assets/js/toc.js
+          grep -q 'aftoc' docs/output/site/showcase/index.html
+          grep -q 'wp-block-kevinbatdorf-code-block-pro' docs/output/site/showcase/index.html
+          grep -q 'class="shiki' docs/output/site/showcase/index.html
+          grep -q 'code-block-pro-copy-button' docs/output/site/showcase/index.html
+          test -f docs/output/site/wp-content/plugins/code-block-pro/build/front/front.js
+          grep -q 'kevinbatdorf-code-block-pro-view-script' docs/output/site/showcase/index.html
+          grep -q 'kevinbatdorf-code-block-pro-style' docs/output/site/showcase/index.html
       - name: Upload static site artifact
         uses: actions/upload-artifact@v4
         with:
           name: static-site
-          path: output/site
+          path: docs/output/site
       - name: Markdown round-trip
-        run: bash scripts/roundtrip-test.sh
+        run: bash docs/scripts/roundtrip-test.sh
       - name: Upload round-trip diff
         uses: actions/upload-artifact@v4
         with:
           name: markdown-roundtrip
-          path: output/roundtrip.diff
+          path: docs/output/roundtrip.diff
+      - name: Portability check
+        run: bash docs/scripts/test-portability.sh
 
   edit-blueprint:
     runs-on: ubuntu-latest
@@ -50,7 +52,7 @@ jobs:
         with:
           node-version: 24
       - name: Run edit blueprint
-        run: bash scripts/test-edit-blueprint.sh
+        run: bash docs/scripts/test-edit-blueprint.sh
 
   playground-preview:
     runs-on: ubuntu-latest
@@ -58,4 +60,4 @@ jobs:
       - uses: WordPress/action-wp-playground-pr-preview@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          blueprint-url: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/blueprints/edit.json
+          blueprint-url: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/docs/blueprints/edit.json

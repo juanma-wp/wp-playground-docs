@@ -1,0 +1,59 @@
+name: Build documentation site
+
+on:
+  workflow_call:
+    inputs:
+      kit-dir:
+        description: Folder that contains docs-site.json and the build script.
+        required: false
+        type: string
+        default: docs
+      deploy:
+        description: Upload and deploy the static site to GitHub Pages.
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Configure GitHub Pages
+        if: inputs.deploy
+        id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Build static site
+        run: bash "${{ inputs.kit-dir }}/scripts/build-static-site.sh"
+      - name: Check static export
+        run: |
+          site="${{ inputs.kit-dir }}/output/site"
+          test -f "${site}/index.html"
+          test -f "${site}/.nojekyll"
+          test -d "${site}/pagefind"
+      - uses: actions/upload-pages-artifact@v3
+        if: inputs.deploy
+        with:
+          path: ${{ inputs.kit-dir }}/output/site
+
+  deploy:
+    if: inputs.deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -13,7 +13,7 @@
 
 	function fileLabel() {
 		if (path) {
-			return 'docs/' + path;
+			return contentDir + path;
 		}
 		return '';
 	}
@@ -79,7 +79,7 @@
 			return {
 				done: false,
 				current: true,
-				text: 'Click Publish. Publishing creates a new Markdown file under docs/.',
+				text: 'Click Publish. Publishing creates a new Markdown file under ' + contentDir + '.',
 			};
 		}
 		if (state.saving) {
@@ -226,7 +226,7 @@
 			code.textContent = fileLabel();
 			file.append(code);
 		} else {
-			file.textContent = 'Publishing a new page creates a new .md file under docs/.';
+			file.textContent = 'Publishing a new page creates a new .md file under ' + contentDir + '.';
 		}
 		heading.append(title, file);
 

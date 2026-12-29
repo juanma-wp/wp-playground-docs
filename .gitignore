@@ -1,4 +1,6 @@
 /output/
+/docs/output/
+/docs/.cache/
 /node_modules/
 /.playground/
 /.cache/

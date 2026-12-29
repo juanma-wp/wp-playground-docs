@@ -2,14 +2,15 @@
 # Import Markdown, change one sentence in the block editor model, write back, diff.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$(cd "$(dirname "$0")" && pwd)/kit-paths.sh"
+ROOT="${KIT}"
 WORK="$(mktemp -d)"
 CLI_PACKAGE="${PLAYGROUND_CLI_PACKAGE:-@wp-playground/cli@latest}"
 
-cp -a "${ROOT}/docs" "${WORK}/docs"
+cp -a "${CONTENT_DIR}" "${WORK}/content"
 mkdir -p "${WORK}/output"
 
-cat > "${WORK}/docs/roundtrip-callout.md" << 'EOF'
+cat > "${WORK}/content/roundtrip-callout.md" << 'EOF'
 ---
 title: Round-trip callout
 order: 90
@@ -20,7 +21,7 @@ slug: roundtrip-callout
 > Desk lights stay local.
 EOF
 
-cat > "${WORK}/docs/roundtrip-code.md" << 'EOF'
+cat > "${WORK}/content/roundtrip-code.md" << 'EOF'
 ---
 title: Round-trip code
 order: 92
@@ -53,7 +54,7 @@ plain sample
 ```
 EOF
 
-cat > "${WORK}/docs/roundtrip-strikethrough.md" << 'EOF'
+cat > "${WORK}/content/roundtrip-strikethrough.md" << 'EOF'
 ---
 title: Round-trip strikethrough
 order: 93
@@ -65,7 +66,7 @@ Keep ~~this phrase~~ marked.
 Leave this paragraph alone.
 EOF
 
-cat > "${WORK}/docs/roundtrip-details.md" << 'EOF'
+cat > "${WORK}/content/roundtrip-details.md" << 'EOF'
 ---
 title: Round-trip details
 order: 94
@@ -86,7 +87,7 @@ The shelf keeps drafts on this browser only.
 After the rule.
 EOF
 
-cat > "${WORK}/docs/roundtrip-directives.md" << 'EOF'
+cat > "${WORK}/content/roundtrip-directives.md" << 'EOF'
 ---
 title: Round-trip directives
 order: 95
@@ -109,7 +110,7 @@ Unknown directives stay verbatim.
 :::
 EOF
 
-cat > "${WORK}/docs/roundtrip-links.md" << 'EOF'
+cat > "${WORK}/content/roundtrip-links.md" << 'EOF'
 ---
 title: Round-trip links
 order: 91
@@ -123,12 +124,25 @@ SHIKI_DIR="${ROOT}/.cache/shiki"
 if [ ! -d "${SHIKI_DIR}/node_modules/shiki" ]; then
 	npm install --prefix "${SHIKI_DIR}" shiki@0.14.7
 fi
-SHIKI_MODULE="${SHIKI_DIR}/node_modules/shiki" node "${ROOT}/scripts/highlight-code-blocks.mjs" "${WORK}/docs" "${WORK}/output/code-highlights.json"
+SHIKI_MODULE="${SHIKI_DIR}/node_modules/shiki" node "${ROOT}/scripts/highlight-code-blocks.mjs" "${WORK}/content" "${WORK}/output/code-highlights.json"
+
+python3 - << PY
+import json
+from pathlib import Path
+path = Path("${ROOT}/blueprints/roundtrip.json")
+blueprint = json.loads(path.read_text())
+for step in blueprint["steps"]:
+    if step.get("step") == "defineWpConfigConsts":
+        step["consts"]["DOCS_ROOT"] = "${CONTENT_ROOT}"
+        step["consts"]["DOCS_SITE_CONFIG"] = "/docs-site.json"
+Path("${WORK}/roundtrip.json").write_text(json.dumps(blueprint))
+PY
 
 npx --yes "${CLI_PACKAGE}" run-blueprint \
-	--blueprint="${ROOT}/blueprints/roundtrip.json" \
-	--mount="${WORK}/docs:/docs" \
-	--mount="${ROOT}/theme:/wordpress/wp-content/themes/playground-docs" \
+	--blueprint="${WORK}/roundtrip.json" \
+	--mount="${WORK}/content:${CONTENT_ROOT}" \
+	--mount="${ROOT}/docs-site.json:/docs-site.json" \
+	--mount="${THEME_DIR}:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
 	--mount="${ROOT}/scripts:/scripts" \
 	--mount="${ROOT}/site-plugins.json:/site-plugins.json" \

@@ -78,13 +78,13 @@ docs_cleanup_inject_doc_chrome( $site );
 docs_cleanup_inject_edit_links( $site );
 docs_cleanup_rewrite_header_edit_links( $site );
 
-$assets_src = dirname( __DIR__ ) . '/docs/assets';
+$assets_src = dirname( __DIR__ ) . '/content/assets';
 $assets_dst = $site . '/docs-assets';
 if ( is_dir( $assets_src ) ) {
 	docs_cleanup_copy_dir( $assets_src, $assets_dst );
 }
 
-docs_cleanup_write_markdown_copies( $site, dirname( __DIR__ ) . '/docs' );
+docs_cleanup_write_markdown_copies( $site, dirname( __DIR__ ) . '/content' );
 
 echo "Removed {$removed} source/runtime files; rewrote {$rewritten} text files.\n";
 
@@ -94,11 +94,12 @@ function docs_cleanup_edit_url( $markdown_path ) {
 	if ( ! is_array( $config ) ) {
 		$config = array();
 	}
-	$repo      = ! empty( $config['repository'] ) ? $config['repository'] : 'juanma-wp/wp-playground-docs';
+	$repo      = getenv( 'GITHUB_REPOSITORY' ) ?: ( $config['repository'] ?? '' );
 	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
-	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs';
-	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'theme';
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/blueprints/edit.json';
+	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs/content';
+	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'docs/theme';
+	$kit_dir   = ! empty( $config['kitDir'] ) ? trim( $config['kitDir'], '/' ) : 'docs';
+	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
 	$params    = array(
 		'blueprint-url'              => $blueprint,
 		'storage'                    => 'temp',
@@ -124,7 +125,7 @@ function docs_cleanup_html_to_markdown_path( $relative_html ) {
 		$dir = substr( $relative_html, 0, -strlen( '/index.html' ) );
 		$as_index = $dir . '/index.md';
 		$as_file  = $dir . '.md';
-		$docs     = dirname( __DIR__ ) . '/docs/';
+		$docs     = dirname( __DIR__ ) . '/content/';
 		if ( is_readable( $docs . $as_file ) ) {
 			return $as_file;
 		}
@@ -141,7 +142,7 @@ function docs_cleanup_html_to_markdown_path( $relative_html ) {
  * @param string $site Site export directory.
  */
 function docs_cleanup_inject_doc_chrome( $site ) {
-	$pages = docs_cleanup_ordered_export_pages( dirname( __DIR__ ) . '/docs' );
+	$pages = docs_cleanup_ordered_export_pages( dirname( __DIR__ ) . '/content' );
 	$by_html = array();
 	foreach ( $pages as $index => $page ) {
 		$by_html[ $page['html'] ] = $index;

@@ -26,10 +26,12 @@ function docs_md_site_config() {
 	$defaults = array(
 		'repository'              => '',
 		'branch'                  => 'main',
-		'contentDir'              => 'docs',
-		'themeDir'                => 'theme',
-		'playgroundContentRoot'   => defined( 'DOCS_ROOT' ) ? DOCS_ROOT : '/docs',
-		'playgroundThemeRoot'     => '/theme',
+		'kitDir'                  => 'docs',
+		'contentDir'              => 'docs/content',
+		'themeDir'                => 'docs/theme',
+		'playgroundContentRoot'   => '/docs/content',
+		'playgroundThemeRoot'     => '/docs/theme',
+		'siteTitle'               => 'Documentation',
 		'pagesBasePath'           => '/',
 	);
 
@@ -39,6 +41,7 @@ function docs_md_site_config() {
 	}
 	$candidates[] = '/docs-site.json';
 	$candidates[] = dirname( __DIR__, 3 ) . '/docs-site.json';
+	$candidates[] = dirname( __DIR__, 4 ) . '/docs-site.json';
 
 	foreach ( $candidates as $path ) {
 		if ( ! is_readable( $path ) ) {

@@ -1,0 +1,11 @@
+{
+	"repository": "juanma-wp/wp-playground-docs",
+	"branch": "main",
+	"kitDir": "docs",
+	"contentDir": "docs/content",
+	"themeDir": "docs/theme",
+	"playgroundContentRoot": "/docs/content",
+	"playgroundThemeRoot": "/docs/theme",
+	"siteTitle": "Lumen Desk",
+	"pagesBasePath": "/"
+}
