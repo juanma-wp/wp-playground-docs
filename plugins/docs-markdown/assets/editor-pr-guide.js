@@ -1,6 +1,10 @@
 (function () {
 	var config = window.docsMdEditorGuide || {};
 	var path = config.path || '';
+	var siteEditor = !!config.siteEditor;
+	var themeDir = (config.themeDir || 'theme').replace(/\/$/, '') + '/';
+	var contentDir = (config.contentDir || 'docs').replace(/\/$/, '') + '/';
+	var themeSavedAt = 0;
 	var collapsed = window.sessionStorage.getItem('docsPrGuideCollapsed') === '1';
 	var savedThisSession = false;
 	var wasSaving = false;
@@ -14,7 +18,32 @@
 		return '';
 	}
 
+	function siteEditorSnapshot() {
+		if (!window.wp || !wp.data || !wp.data.select('core')) {
+			return null;
+		}
+		var dirtyRecords = [];
+		if (wp.data.select('core').__experimentalGetDirtyEntityRecords) {
+			dirtyRecords = wp.data.select('core').__experimentalGetDirtyEntityRecords() || [];
+		}
+		var saving = false;
+		if (wp.data.select('core').isSavingEntityRecord) {
+			saving = dirtyRecords.some(function (record) {
+				return wp.data.select('core').isSavingEntityRecord(record.kind, record.name, record.key);
+			});
+		}
+		return {
+			dirty: dirtyRecords.length > 0,
+			saving: saving,
+			published: true,
+			id: 0,
+		};
+	}
+
 	function editorSnapshot() {
+		if (siteEditor) {
+			return siteEditorSnapshot();
+		}
 		if (!window.wp || !wp.data || !wp.data.select('core/editor')) {
 			return null;
 		}
@@ -57,14 +86,28 @@
 			return {
 				done: false,
 				current: true,
-				text: 'Saving writes this page to ' + (fileLabel() || 'its Markdown file') + '.',
+				text: siteEditor ? 'Saving writes Site Editor changes into ' + themeDir + '.' : 'Saving writes this page to ' + (fileLabel() || 'its Markdown file') + '.',
 			};
 		}
 		if (state.dirty) {
 			return {
 				done: false,
 				current: true,
-				text: 'You have unsaved edits. Click Save so ' + (fileLabel() || 'the Markdown file') + ' updates.',
+				text: siteEditor ? 'You have unsaved edits. Click Save so ' + themeDir + ' updates.' : 'You have unsaved edits. Click Save so ' + (fileLabel() || 'the Markdown file') + ' updates.',
+			};
+		}
+		if (siteEditor) {
+			if (savedThisSession || themeSavedAt) {
+				return {
+					done: true,
+					current: false,
+					text: 'Saved. Theme files under ' + themeDir + ' are updated and ready for a pull request.',
+				};
+			}
+			return {
+				done: true,
+				current: false,
+				text: 'Change styles, templates, or patterns, then click Save. Saving writes those changes into ' + themeDir + '.',
 			};
 		}
 		if (savedThisSession) {
@@ -99,13 +142,19 @@
 			return guide;
 		}
 		var header = document.querySelector('.interface-interface-skeleton__header');
-		if (!header || !header.parentNode) {
-			return null;
-		}
 		guide = document.createElement('section');
 		guide.className = 'docs-pr-guide';
 		guide.setAttribute('aria-label', 'Propose a pull request');
-		header.parentNode.insertBefore(guide, header.nextSibling);
+		if (header && header.parentNode) {
+			header.parentNode.insertBefore(guide, header.nextSibling);
+			return guide;
+		}
+		var site = document.querySelector('.edit-site, #site-editor');
+		if (!site) {
+			guide = null;
+			return null;
+		}
+		document.body.appendChild(guide);
 		return guide;
 	}
 
@@ -166,7 +215,12 @@
 		title.textContent = 'Propose a pull request';
 		var file = document.createElement('p');
 		file.className = 'docs-pr-guide__file';
-		if (fileLabel()) {
+		if (siteEditor) {
+			file.append('Theme files: ');
+			var themeCode = document.createElement('code');
+			themeCode.textContent = themeDir;
+			file.append(themeCode);
+		} else if (fileLabel()) {
 			file.append('Markdown file: ');
 			var code = document.createElement('code');
 			code.textContent = fileLabel();
@@ -190,7 +244,7 @@
 
 		var steps = document.createElement('ol');
 		steps.className = 'docs-pr-guide__steps';
-		steps.append(stepItem(1, 'Save to Markdown', first.text, first.done ? 'done' : 'next'));
+		steps.append(stepItem(1, siteEditor ? 'Save theme files' : 'Save to Markdown', first.text, first.done && !first.current ? 'done' : 'next'));
 		steps.append(stepItem(2, 'Open the GitHub pull request', second.text, second.current ? 'next' : 'waiting'));
 		root.append(bar, steps);
 	}
@@ -231,13 +285,34 @@
 		return icon;
 	}
 
+	function refreshThemeSave() {
+		if (!siteEditor || !config.restRoot || !config.nonce) {
+			return;
+		}
+		window.fetch(config.restRoot + 'docs-markdown/v1/theme-save', {
+			credentials: 'same-origin',
+			headers: { 'X-WP-Nonce': config.nonce },
+		}).then(function (response) {
+			return response.ok ? response.json() : null;
+		}).then(function (status) {
+			if (status && status.savedAt) {
+				themeSavedAt = status.savedAt;
+				render();
+			}
+		}).catch(function () {});
+	}
+
 	function start() {
 		if (!window.wp || !wp.data) {
 			return;
 		}
 		wp.data.subscribe(render);
 		render();
-		window.setInterval(render, 1000);
+		refreshThemeSave();
+		window.setInterval(function () {
+			render();
+			refreshThemeSave();
+		}, 1000);
 	}
 
 	if (document.readyState === 'loading') {

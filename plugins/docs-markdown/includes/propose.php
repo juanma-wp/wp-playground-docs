@@ -83,7 +83,7 @@ function docs_md_render_propose_page() {
 			<li>Leave the pre-filled fields as they are. You can edit the commit message.</li>
 			<li>Click <strong>Create pull request</strong>.</li>
 		</ol>
-		<p>The pull request should contain only files under <code>docs/</code>. After Playground finishes, open the pull request link it shows.</p>
+		<p>The pull request can contain <code>docs/</code> and <code>theme/</code>. After Playground finishes, open the pull request link it shows.</p>
 	</div>
 	<?php
 }
@@ -118,7 +118,7 @@ function docs_md_propose_notice() {
 	}
 	$url = admin_url( 'admin.php?page=docs-propose' );
 	echo '<div class="notice notice-info"><p>';
-	echo esc_html( 'When you finish editing, use Propose these changes to open a pull request on juanma-wp/wp-playground-docs. The pull request should touch only docs/.' );
+	echo esc_html( 'When you finish editing, use Propose these changes to open a pull request on juanma-wp/wp-playground-docs. The pull request can include docs/ and theme/.' );
 	echo ' <a href="' . esc_url( $url ) . '">Propose these changes</a>';
 	echo '</p></div>';
 }
@@ -129,9 +129,17 @@ function docs_md_propose_notice() {
  * @param string $hook Current admin page.
  */
 add_action( 'enqueue_block_editor_assets', 'docs_md_enqueue_editor_guide' );
+add_action( 'admin_enqueue_scripts', 'docs_md_enqueue_site_editor_guide' );
+function docs_md_enqueue_site_editor_guide( $hook ) {
+	if ( 'site-editor.php' !== $hook || wp_script_is( 'docs-md-editor-guide', 'enqueued' ) ) {
+		return;
+	}
+	docs_md_enqueue_editor_guide();
+}
 function docs_md_enqueue_editor_guide() {
 	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-	if ( ! $screen || 'page' !== $screen->post_type ) {
+	$site_editor = $screen && in_array( $screen->id, array( 'site-editor', 'appearance_page_gutenberg-edit-site' ), true );
+	if ( ! $screen || ( 'page' !== $screen->post_type && ! $site_editor ) ) {
 		return;
 	}
 
@@ -143,13 +151,13 @@ function docs_md_enqueue_editor_guide() {
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.css',
 		array(),
-		'0.1.3'
+		'0.1.5'
 	);
 	wp_enqueue_script(
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.js',
 		array( 'wp-data', 'wp-editor' ),
-		'0.1.3',
+		'0.1.5',
 		true
 	);
 	wp_enqueue_script(
@@ -163,9 +171,12 @@ function docs_md_enqueue_editor_guide() {
 		'docs-md-editor-guide',
 		'docsMdEditorGuide',
 		array(
-			'path'     => $path,
-			'restRoot' => esc_url_raw( rest_url() ),
-			'nonce'    => wp_create_nonce( 'wp_rest' ),
+			'path'       => $path,
+			'restRoot'   => esc_url_raw( rest_url() ),
+			'nonce'      => wp_create_nonce( 'wp_rest' ),
+			'siteEditor' => $site_editor,
+			'themeDir'   => function_exists( 'docs_md_site_config_value' ) ? docs_md_site_config_value( 'themeDir' ) : 'theme',
+			'contentDir' => function_exists( 'docs_md_site_config_value' ) ? docs_md_site_config_value( 'contentDir' ) : 'docs',
 		)
 	);
 }

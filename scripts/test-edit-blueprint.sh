@@ -91,6 +91,7 @@ npx --yes "${CLI_PACKAGE}" run-blueprint \
 	--mount="${ROOT}/theme:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
 	--mount="${ROOT}/site-plugins.json:/site-plugins.json" \
+	--mount="${ROOT}/docs-site.json:/docs-site.json" \
 	--mount="${WORK}/assert.php:/assert.php" \
 	--mount="${OUT}:/out" \
 	--login

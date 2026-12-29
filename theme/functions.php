@@ -180,8 +180,11 @@ function playground_docs_enqueue_assets() {
  * and pre-fills GitHub export so a PR contains only docs/ changes.
  */
 function playground_docs_edit_url( $markdown_path ) {
-	$repo      = 'juanma-wp/wp-playground-docs';
-	$branch    = 'main';
+	$config    = function_exists( 'docs_md_site_config' ) ? docs_md_site_config() : array();
+	$repo      = ! empty( $config['repository'] ) ? $config['repository'] : 'juanma-wp/wp-playground-docs';
+	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
+	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs';
+	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'theme';
 	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/blueprints/edit.json';
 
 	$params = array(
@@ -190,16 +193,15 @@ function playground_docs_edit_url( $markdown_path ) {
 		'gh-ensure-auth'             => 'yes',
 		'ghexport-repo-url'          => 'https://github.com/' . $repo,
 		'ghexport-content-type'      => 'custom-paths',
-		'ghexport-playground-root'   => '/docs',
-		'ghexport-repo-root'         => '/docs',
-		'ghexport-path'              => '.',
+		'ghexport-playground-root'   => '/',
+		'ghexport-repo-root'         => '/',
 		'ghexport-pr-action'         => 'create',
 		'ghexport-commit-message'    => $markdown_path ? 'Docs: update ' . $markdown_path : 'Docs: update documentation',
 		'url'                        => $markdown_path ? '/wp-admin/?docs_md_edit=' . rawurlencode( $markdown_path ) : '/wp-admin/edit.php?post_type=page',
 		'ghexport-allow-include-zip' => 'no',
 	);
 
-	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
+	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 ) . '&ghexport-path=' . rawurlencode( $content ) . '&ghexport-path=' . rawurlencode( $theme_dir );
 }
 
 // Pagefind tags are injected by scripts/cleanup-static-site.php after the

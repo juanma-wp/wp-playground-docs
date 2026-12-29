@@ -9,10 +9,26 @@
 		},
 		"color": {
 			"palette": [
-				{ "slug": "base", "color": "#f7f4ee", "name": "Base" },
-				{ "slug": "contrast", "color": "#1c1917", "name": "Contrast" },
-				{ "slug": "accent", "color": "#0f6e56", "name": "Accent" },
-				{ "slug": "muted", "color": "#57534e", "name": "Muted" }
+				{
+					"slug": "base",
+					"color": "#f7f4ee",
+					"name": "Base"
+				},
+				{
+					"slug": "contrast",
+					"color": "#1c1917",
+					"name": "Contrast"
+				},
+				{
+					"slug": "accent",
+					"color": "#0f6e56",
+					"name": "Accent"
+				},
+				{
+					"slug": "muted",
+					"color": "#57534e",
+					"name": "Muted"
+				}
 			]
 		},
 		"typography": {
@@ -41,12 +57,22 @@
 		},
 		"elements": {
 			"link": {
-				"color": { "text": "var(--wp--preset--color--accent)" }
+				"color": {
+					"text": "var(--wp--preset--color--accent)"
+				}
 			}
 		}
 	},
 	"templateParts": [
-		{ "name": "header", "title": "Header", "area": "header" },
-		{ "name": "footer", "title": "Footer", "area": "footer" }
+		{
+			"name": "header",
+			"title": "Header",
+			"area": "header"
+		},
+		{
+			"name": "footer",
+			"title": "Footer",
+			"area": "footer"
+		}
 	]
 }
