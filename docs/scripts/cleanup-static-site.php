@@ -77,6 +77,7 @@ docs_cleanup_inject_nav( $site );
 docs_cleanup_inject_doc_chrome( $site );
 docs_cleanup_inject_edit_links( $site );
 docs_cleanup_rewrite_header_edit_links( $site );
+docs_cleanup_rewrite_header_section_links( $site );
 
 $assets_dst = $site . '/docs-assets';
 foreach ( docs_cleanup_sections() as $section ) {
@@ -432,6 +433,67 @@ function docs_cleanup_crumbs( $relative, $entries ) {
 		$parent = docs_cleanup_parent_markdown( $parent );
 	}
 	return $crumbs;
+}
+
+function docs_cleanup_section_by_type( $type ) {
+	foreach ( docs_cleanup_sections() as $section ) {
+		if ( $type === $section['type'] ) {
+			return $section;
+		}
+	}
+	return null;
+}
+
+function docs_cleanup_relative_section_href( $relative_html, $section_path ) {
+	$relative_html = str_replace( '\\', '/', $relative_html );
+	$depth         = substr_count( $relative_html, '/' );
+	$root          = 0 === $depth ? '' : str_repeat( '../', $depth );
+	if ( '' === $section_path ) {
+		return '' === $root ? 'index.html' : $root . 'index.html';
+	}
+	return $root . $section_path . '/index.html';
+}
+
+/**
+ * Rewrite Docs/Templates header links from docs-site.json to relative URLs.
+ *
+ * Template parts keep root-relative fallbacks because functions.php does not
+ * run during the static export. This pass makes those links work under a
+ * GitHub Pages subpath and when a host project uses different section paths.
+ *
+ * @param string $site Site export directory.
+ */
+function docs_cleanup_rewrite_header_section_links( $site ) {
+	$labels = array(
+		'docs' => 'Docs',
+		'blog' => 'Templates',
+	);
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $site, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $item ) {
+		if ( ! $item->isFile() || 'html' !== strtolower( $item->getExtension() ) ) {
+			continue;
+		}
+		$path = $item->getPathname();
+		$html = file_get_contents( $path );
+		if ( false === strpos( $html, 'docs-section-link' ) ) {
+			continue;
+		}
+		$relative = substr( $path, strlen( $site ) + 1 );
+		foreach ( $labels as $type => $label ) {
+			$section = docs_cleanup_section_by_type( $type );
+			$pattern = '#<a class="docs-section-link"(?: data-docs-section="' . preg_quote( $type, '#' ) . '")? href="[^"]*">' . preg_quote( $label, '#' ) . '</a>#';
+			if ( ! $section ) {
+				$html = preg_replace( $pattern, '', $html );
+				continue;
+			}
+			$href = htmlspecialchars( docs_cleanup_relative_section_href( $relative, $section['path'] ), ENT_QUOTES );
+			$link = '<a class="docs-section-link" data-docs-section="' . htmlspecialchars( $type, ENT_QUOTES ) . '" href="' . $href . '">' . htmlspecialchars( $label, ENT_QUOTES ) . '</a>';
+			$html = preg_replace( $pattern, $link, $html, 1 );
+		}
+		file_put_contents( $path, $html );
+	}
 }
 
 function docs_cleanup_rewrite_header_edit_links( $site ) {
