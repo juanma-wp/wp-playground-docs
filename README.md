@@ -16,7 +16,7 @@ docs/*.md  --import-->  WordPress pages  --StillPress-->  static HTML
 ```
 
 1. **Source.** Each page is a Markdown file with YAML frontmatter: `title`, `order`, `slug`. Folders are the hierarchy. `index.md` is the folder page. Images live in `docs/assets/`.
-2. **Edit.** “Edit this page” opens the current page in Playground’s block editor. After saving, “Propose these changes” opens Playground’s Export to GitHub window. Both use `blueprints/edit.json` and the same GitHub export parameters, so the result is a pull request that contains only `/docs`.
+2. **Edit.** “Edit this page” opens the current page in Playground’s block editor. After saving, “Propose these changes” opens Playground’s Export to GitHub window. The Site Editor can change global styles, templates, template parts, and patterns. Saving there writes those changes into `theme/`. Both use `blueprints/edit.json` and the same GitHub export parameters, so the pull request can contain `docs/` and `theme/`.
 3. **Build.** On push to `main`, or when run by hand, GitHub Actions configures Pages, runs Playground CLI with `blueprints/build.json`, imports `docs/`, renders the block theme, exports static HTML with relative URLs, runs Pagefind, and deploys with `actions/upload-pages-artifact` and `actions/deploy-pages`.
 
 The published HTML is what the block theme rendered. Relative URLs let the same export work at `/` and under `/wp-playground-docs/`.
@@ -77,9 +77,10 @@ https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.co
   &gh-ensure-auth=yes
   &ghexport-repo-url=https://github.com/juanma-wp/wp-playground-docs
   &ghexport-content-type=custom-paths
-  &ghexport-playground-root=/docs
-  &ghexport-repo-root=/docs
-  &ghexport-path=.
+  &ghexport-playground-root=/
+  &ghexport-repo-root=/
+  &ghexport-path=docs
+  &ghexport-path=theme
   &ghexport-pr-action=create
 ```
 
@@ -90,6 +91,7 @@ Then:
 3. Click **Save**. Saving writes the Markdown file. It does not create the pull request yet.
 4. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
 5. In the Playground bar at the bottom of the browser, click **Export**, then **Export to GitHub**. Connect GitHub if asked. The form is already filled in: leave the paths and options as they are, edit the commit message if you want, then click **Create pull request**.
+6. To change the theme, open **Appearance → Editor** in that same Playground. Change colors, typography, templates, template parts, or patterns, then click **Save**. The edit blueprint installs Create Block Theme only for this editor. Save writes the Site Editor changes into `theme/theme.json`, `theme/templates/`, `theme/parts/`, and `theme/patterns/`, then clears the database copies so the files stay the source of truth. The guide in the Site Editor uses the same two steps: save, then Export to GitHub. The static build reads `theme/` after the pull request is merged. Export paths, the content folder, and the theme folder come from `docs-site.json`.
 
 Exporting that pull request needs a GitHub account that can open pull requests on this repository. If the account cannot write to the repository, Playground may fall back to a fork and open the pull request from there, when the signed-in account is allowed to create that fork. A fork pull request is not the same as a branch on `juanma-wp/wp-playground-docs`.
 

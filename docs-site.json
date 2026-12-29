@@ -1,0 +1,9 @@
+{
+	"repository": "juanma-wp/wp-playground-docs",
+	"branch": "main",
+	"contentDir": "docs",
+	"themeDir": "theme",
+	"playgroundContentRoot": "/docs",
+	"playgroundThemeRoot": "/theme",
+	"pagesBasePath": "/"
+}

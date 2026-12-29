@@ -89,23 +89,30 @@ docs_cleanup_write_markdown_copies( $site, dirname( __DIR__ ) . '/docs' );
 echo "Removed {$removed} source/runtime files; rewrote {$rewritten} text files.\n";
 
 function docs_cleanup_edit_url( $markdown_path ) {
-	$repo      = 'juanma-wp/wp-playground-docs';
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/main/blueprints/edit.json';
+	$config_path = dirname( __DIR__ ) . '/docs-site.json';
+	$config      = is_readable( $config_path ) ? json_decode( (string) file_get_contents( $config_path ), true ) : array();
+	if ( ! is_array( $config ) ) {
+		$config = array();
+	}
+	$repo      = ! empty( $config['repository'] ) ? $config['repository'] : 'juanma-wp/wp-playground-docs';
+	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
+	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs';
+	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'theme';
+	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/blueprints/edit.json';
 	$params    = array(
 		'blueprint-url'              => $blueprint,
 		'storage'                    => 'temp',
 		'gh-ensure-auth'             => 'yes',
 		'ghexport-repo-url'          => 'https://github.com/' . $repo,
 		'ghexport-content-type'      => 'custom-paths',
-		'ghexport-playground-root'   => '/docs',
-		'ghexport-repo-root'         => '/docs',
-		'ghexport-path'              => '.',
+		'ghexport-playground-root'   => '/',
+		'ghexport-repo-root'         => '/',
 		'ghexport-pr-action'         => 'create',
 		'ghexport-commit-message'    => 'Docs: update ' . $markdown_path,
 		'ghexport-allow-include-zip' => 'no',
 		'url'                        => '/wp-admin/?docs_md_edit=' . $markdown_path,
 	);
-	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
+	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 ) . '&ghexport-path=' . rawurlencode( $content ) . '&ghexport-path=' . rawurlencode( $theme_dir );
 }
 
 function docs_cleanup_html_to_markdown_path( $relative_html ) {

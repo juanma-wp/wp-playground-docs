@@ -23,8 +23,8 @@ Every published page has **Edit this page** in the header and again at the botto
 
 ![Export to GitHub asking to connect a GitHub account.](../assets/playground-github-connect.png)
 
-7. The form is already filled in: specific paths, `/docs` to `/docs`, this repository, and a new pull request. Leave those fields as they are. You can edit the commit message.
-8. Click **Create pull request**. The pull request should contain only files under `docs/`.
+7. The form is already filled in: specific paths, `/docs` and `/theme` in Playground to `docs` and `theme` in the repository, and a new pull request. Leave those fields as they are. You can edit the commit message.
+8. Click **Create pull request**. The pull request can contain files under `docs/` and `theme/`.
 
 To add a page, open **Pages**, create it, set its parent, and publish it. Then propose the change the same way.
 
@@ -36,7 +36,7 @@ The blueprint URL points at `main`.
 
 - Load `docs/`, the theme, and the Markdown plugin from GitHub.
 - Open the current page in the block editor.
-- Prefill GitHub export from `/docs` in Playground to `/docs` in the repository.
+- Prefill GitHub export from `/docs` and `/theme` in Playground to `docs` and `theme` in the repository.
 - Create a pull request.
 
 The editor frame cannot open Playground’s Export to GitHub window, because that window belongs to the Playground toolbar outside the frame. The guide in the editor points to **Export**, then **Export to GitHub**.

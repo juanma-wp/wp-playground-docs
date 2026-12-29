@@ -28,6 +28,8 @@ require_once __DIR__ . '/includes/directives.php';
 require_once __DIR__ . '/includes/code-blocks.php';
 require_once __DIR__ . '/includes/lifecycle.php';
 require_once __DIR__ . '/includes/propose.php';
+require_once __DIR__ . '/includes/site-config.php';
+require_once __DIR__ . '/includes/theme-save.php';
 
 const DOCS_MD_PATH_META   = '_docs_md_path';
 const DOCS_MD_SOURCE_META = '_docs_md_source';
