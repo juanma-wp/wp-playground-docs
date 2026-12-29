@@ -12,7 +12,7 @@ on:
       - '.github/workflows/pr-preview.yml'
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 concurrency:
@@ -28,17 +28,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Pin the read-only preview blueprint to this pull request
-        run: |
-          pin="$(git log -1 --format=%H -- . ':(exclude)docs/blueprints/preview.json')"
-          DOCS_SITE_REF="${pin}" php docs/scripts/generate-blueprints.php
-          if ! git diff --quiet -- docs/blueprints/preview.json; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add docs/blueprints/preview.json
-            git commit -m "chore: pin the Playground preview blueprint"
-            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
-          fi
       - name: Write preview comment
         env:
           GH_TOKEN: ${{ github.token }}

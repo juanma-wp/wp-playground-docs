@@ -22,21 +22,21 @@
             "step": "unzip",
             "zipFile": {
                 "resource": "url",
-                "url": "https://github.com/juanma-wp/wp-playground-docs/archive/74e1ae8080c516e6c59372e27b5dc0a91f7b5ec5.zip"
+                "url": "https://github.com/juanma-wp/wp-playground-docs/archive/refs/heads/main.zip"
             },
             "extractToPath": "/repo"
         },
         {
             "step": "runPHP",
-            "code": "<?php $repo = \"/repo/wp-playground-docs-74e1ae8080c516e6c59372e27b5dc0a91f7b5ec5\"; $copies = array (\n  0 => \n  array (\n    'from' => 'docs/marketing/landing',\n    'to' => '/site/landing',\n  ),\n  1 => \n  array (\n    'from' => 'docs/marketing/docs',\n    'to' => '/site/docs',\n  ),\n  2 => \n  array (\n    'from' => 'docs/marketing/blog',\n    'to' => '/site/blog',\n  ),\n); foreach ( $copies as $copy ) { $from = $repo . \"/\" . $copy[\"from\"]; $to = $copy[\"to\"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . \"/docs/docs-site.json\" ) ) { copy( $repo . \"/docs/docs-site.json\", \"/docs-site.json\" ); }"
+            "code": "<?php $repo = \"/repo/wp-playground-docs-main\"; $copies = array (\n  0 => \n  array (\n    'from' => 'docs/marketing/landing',\n    'to' => '/site/landing',\n  ),\n  1 => \n  array (\n    'from' => 'docs/marketing/docs',\n    'to' => '/site/docs',\n  ),\n  2 => \n  array (\n    'from' => 'docs/marketing/blog',\n    'to' => '/site/blog',\n  ),\n); foreach ( $copies as $copy ) { $from = $repo . \"/\" . $copy[\"from\"]; $to = $copy[\"to\"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . \"/docs/docs-site.json\" ) ) { copy( $repo . \"/docs/docs-site.json\", \"/docs-site.json\" ); }"
         },
         {
             "step": "installTheme",
             "themeData": {
                 "resource": "git:directory",
                 "url": "https://github.com/juanma-wp/wp-playground-docs",
-                "ref": "74e1ae8080c516e6c59372e27b5dc0a91f7b5ec5",
-                "refType": "commit",
+                "ref": "main",
+                "refType": "branch",
                 "path": "docs/marketing/theme"
             },
             "options": {
@@ -49,8 +49,8 @@
             "pluginData": {
                 "resource": "git:directory",
                 "url": "https://github.com/juanma-wp/wp-playground-docs",
-                "ref": "74e1ae8080c516e6c59372e27b5dc0a91f7b5ec5",
-                "refType": "commit",
+                "ref": "main",
+                "refType": "branch",
                 "path": "docs/plugins/docs-markdown"
             },
             "options": {
@@ -63,7 +63,7 @@
             "path": "/site-plugins.json",
             "data": {
                 "resource": "url",
-                "url": "https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/74e1ae8080c516e6c59372e27b5dc0a91f7b5ec5/docs/site-plugins.json"
+                "url": "https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/docs/site-plugins.json"
             }
         },
         {

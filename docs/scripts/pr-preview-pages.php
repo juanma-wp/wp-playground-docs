@@ -20,9 +20,11 @@ if ( ! is_array( $config ) ) {
 }
 
 $repo    = (string) ( $config['repository'] ?? '' );
+$branch  = (string) ( $config['branch'] ?? 'main' );
 $kit_dir = trim( (string) ( $config['kitDir'] ?? 'docs' ), '/' );
 $theme   = trim( (string) ( $config['themeDir'] ?? 'docs/theme' ), '/' );
-$preview_blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $sha . '/' . $kit_dir . '/blueprints/preview.json';
+$blueprint_path = dirname( $argv[1] ) . '/blueprints/preview.json';
+$preview_blueprint = docs_preview_pin_blueprint( $blueprint_path, $repo, $branch, $sha );
 $edit_blueprint    = 'https://raw.githubusercontent.com/' . $repo . '/' . $sha . '/' . $kit_dir . '/blueprints/edit.json';
 
 $sections = array();
@@ -106,9 +108,41 @@ echo json_encode(
 	JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
 ) . "\n";
 
+function docs_preview_pin_blueprint( $path, $repo, $branch, $sha ) {
+	$blueprint = json_decode( (string) file_get_contents( $path ), true );
+	if ( ! is_array( $blueprint ) ) {
+		fwrite( STDERR, "Could not read {$path}\n" );
+		exit( 1 );
+	}
+	$json = json_encode( $blueprint, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	$repo_name = basename( $repo );
+	$json = str_replace(
+		array(
+			'https://github.com/' . $repo . '/archive/refs/heads/' . $branch . '.zip',
+			'https://github.com/' . $repo . '/archive/' . $sha . '.zip',
+			'/repo/' . $repo_name . '-' . $branch,
+			'/repo/' . $repo_name . '-' . $sha,
+			'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/',
+			'"ref":"' . $branch . '"',
+			'"refType":"branch"',
+		),
+		array(
+			'https://github.com/' . $repo . '/archive/' . $sha . '.zip',
+			'https://github.com/' . $repo . '/archive/' . $sha . '.zip',
+			'/repo/' . $repo_name . '-' . $sha,
+			'/repo/' . $repo_name . '-' . $sha,
+			'https://raw.githubusercontent.com/' . $repo . '/' . $sha . '/',
+			'"ref":"' . $sha . '"',
+			'"refType":"commit"',
+		),
+		$json
+	);
+	return $json;
+}
+
 function docs_preview_playground_url( $blueprint, $permalink ) {
-	return 'https://playground.wordpress.net/?blueprint-url=' . rawurlencode( $blueprint )
-		. '&login=no&storage=temp&url=' . rawurlencode( $permalink );
+	return 'https://playground.wordpress.net/?login=no&storage=temp&url=' . rawurlencode( $permalink )
+		. '#' . rawurlencode( $blueprint );
 }
 
 function docs_preview_public_prefix( $path ) {
