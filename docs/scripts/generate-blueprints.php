@@ -24,6 +24,8 @@ $repo_url   = 'https://github.com/' . $repository;
 $zip_name   = basename( $repository ) . '-' . $branch;
 $raw        = 'https://raw.githubusercontent.com/' . $repository . '/' . $branch;
 
+$disable_welcome = ' $admin = get_user_by( "login", "admin" ); if ( $admin ) { $prefs = get_user_meta( $admin->ID, "wp_persisted_preferences", true ); if ( ! is_array( $prefs ) ) { $prefs = array(); } foreach ( array( "core", "core/edit-post", "core/edit-site" ) as $scope ) { if ( empty( $prefs[ $scope ] ) || ! is_array( $prefs[ $scope ] ) ) { $prefs[ $scope ] = array(); } $prefs[ $scope ]["welcomeGuide"] = false; $prefs[ $scope ]["welcomeGuideTemplate"] = false; } update_user_meta( $admin->ID, "wp_persisted_preferences", $prefs ); }';
+
 $edit = array(
 	'$schema'           => 'https://playground.wordpress.net/blueprint-schema.json',
 	'landingPage'       => '/wp-admin/edit.php?post_type=page',
@@ -102,7 +104,7 @@ $edit = array(
 		),
 		array(
 			'step' => 'runPHP',
-			'code' => '<?php require "/wordpress/wp-load.php"; try { if ( is_readable( "/site-plugins.json" ) ) { $config = json_decode( (string) file_get_contents( "/site-plugins.json" ), true ); if ( is_array( $config ) && ! empty( $config["plugins"] ) ) { foreach ( $config["plugins"] as $plugin ) { if ( empty( $plugin["options"] ) || ! is_array( $plugin["options"] ) ) { continue; } foreach ( $plugin["options"] as $option => $value ) { update_option( (string) $option, $value ); } } } } update_option( "blogname", ' . var_export( $title, true ) . ' ); update_option( "permalink_structure", "/%postname%/" ); docs_md_import(); if ( function_exists( "docs_md_mirror_theme_export_copy" ) ) { docs_md_mirror_theme_export_copy( get_stylesheet_directory() ); } flush_rewrite_rules(); } catch ( Throwable $e ) { echo "Edit setup failed: " . $e->getMessage(); throw $e; }',
+			'code' => '<?php require "/wordpress/wp-load.php"; try { if ( is_readable( "/site-plugins.json" ) ) { $config = json_decode( (string) file_get_contents( "/site-plugins.json" ), true ); if ( is_array( $config ) && ! empty( $config["plugins"] ) ) { foreach ( $config["plugins"] as $plugin ) { if ( empty( $plugin["options"] ) || ! is_array( $plugin["options"] ) ) { continue; } foreach ( $plugin["options"] as $option => $value ) { update_option( (string) $option, $value ); } } } } update_option( "blogname", ' . var_export( $title, true ) . ' ); update_option( "permalink_structure", "/%postname%/" ); docs_md_import(); if ( function_exists( "docs_md_mirror_theme_export_copy" ) ) { docs_md_mirror_theme_export_copy( get_stylesheet_directory() ); }' . $disable_welcome . ' flush_rewrite_rules(); } catch ( Throwable $e ) { echo "Edit setup failed: " . $e->getMessage(); throw $e; }',
 		),
 	),
 );
@@ -149,7 +151,7 @@ $serve = array(
 		),
 		array(
 			'step' => 'runPHP',
-			'code' => '<?php require "/wordpress/wp-load.php"; require_once ABSPATH . "wp-admin/includes/plugin.php"; switch_theme("playground-docs"); activate_plugin("docs-markdown/docs-markdown.php"); require "/install-site-plugins.php"; update_option("blogname", ' . var_export( $title, true ) . '); update_option("permalink_structure", "/%postname%/"); docs_md_import(); flush_rewrite_rules();',
+			'code' => '<?php require "/wordpress/wp-load.php"; require_once ABSPATH . "wp-admin/includes/plugin.php"; switch_theme("playground-docs"); activate_plugin("docs-markdown/docs-markdown.php"); require "/install-site-plugins.php"; update_option("blogname", ' . var_export( $title, true ) . '); update_option("permalink_structure", "/%postname%/"); docs_md_import();' . $disable_welcome . ' flush_rewrite_rules();',
 		),
 	),
 );
