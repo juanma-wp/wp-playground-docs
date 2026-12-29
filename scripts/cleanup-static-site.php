@@ -395,15 +395,13 @@ function docs_cleanup_inject_search( $site ) {
 		}
 		$path = $item->getPathname();
 		$html = file_get_contents( $path );
-		if ( false === strpos( $html, 'id="docs-search"' ) || false !== strpos( $html, 'pagefind/pagefind-ui.js' ) ) {
+		if ( false === strpos( $html, 'data-docs-search-open' ) || false !== strpos( $html, 'assets/search.js' ) ) {
 			continue;
 		}
 		$relative = substr( $path, strlen( $site ) + 1 );
 		$depth    = substr_count( str_replace( '\\', '/', $relative ), '/' );
 		$root     = 0 === $depth ? './' : str_repeat( '../', $depth );
-		$tags     = '<link rel="stylesheet" href="' . $root . 'pagefind/pagefind-ui.css">' . "\n"
-			. '<script src="' . $root . 'pagefind/pagefind-ui.js" defer></script>' . "\n"
-			. '<script src="' . $root . 'wp-content/themes/playground-docs/assets/search.js" defer></script>' . "\n"
+		$tags     = '<script src="' . $root . 'wp-content/themes/playground-docs/assets/search.js" data-pagefind-root="' . $root . '" defer></script>' . "\n"
 			. '<script src="' . $root . 'wp-content/themes/playground-docs/assets/nav.js" defer></script>' . "\n";
 		$html = str_replace( '</body>', $tags . '</body>', $html );
 		file_put_contents( $path, $html );
