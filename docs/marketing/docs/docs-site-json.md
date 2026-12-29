@@ -17,6 +17,7 @@ order: 2
 | `playgroundThemeRoot` | Where Playground mounts the theme |
 | `siteTitle` | Site title |
 | `pagesBasePath` | Public base path |
+| `preview` | Optional preview folder, branch, and public base URL |
 | `sections` | Optional list of site sections |
 
 Omit `sections` and the site stays docs-only: `contentDir` is published at `/`.

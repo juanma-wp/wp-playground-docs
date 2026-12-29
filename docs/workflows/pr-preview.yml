@@ -1,0 +1,87 @@
+# Copy this file to the host repository as .github/workflows/pr-preview.yml.
+# GitHub only runs workflows from the repository root.
+# Same-repository pull requests store a static preview on the pr-previews branch.
+# The Pages workflow on main publishes production plus those previews.
+# Fork pull requests are skipped: their token cannot write, and untrusted HTML is not deployed.
+name: Pull request documentation preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pr-preview.yml'
+      - '.github/workflows/pages.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build static site
+        if: github.event.action != 'closed'
+        run: bash docs/scripts/build-pages-site.sh
+      - name: Store preview on the preview branch
+        if: github.event.action != 'closed'
+        run: bash docs/scripts/publish-pr-preview.sh publish "${{ github.event.pull_request.number }}" docs/output/site
+      - name: Remove preview from the preview branch
+        if: github.event.action == 'closed'
+        run: bash docs/scripts/publish-pr-preview.sh remove "${{ github.event.pull_request.number }}"
+      - name: Ask the Pages workflow on main to republish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
+      - name: Write preview comment
+        if: github.event.action != 'closed'
+        env:
+          PREVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin "${{ github.event.pull_request.base.ref }}"
+          git diff --name-only "origin/${{ github.event.pull_request.base.ref }}...HEAD" > /tmp/changed-files.txt
+          php docs/scripts/pr-preview-pages.php docs/docs-site.json /tmp/changed-files.txt "${{ github.event.pull_request.number }}" > /tmp/preview-pages.json
+          php docs/scripts/write-pr-preview-comment.php /tmp/preview-pages.json > /tmp/preview-comment.md
+          existing="$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | contains("<!-- playground-docs-pr-preview -->")) | .id' | head -n 1)"
+          if [ -n "${existing}" ]; then
+            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" -f body="$(cat /tmp/preview-comment.md)"
+          else
+            gh api --method POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" -f body="$(cat /tmp/preview-comment.md)"
+          fi
+      - name: Mark preview comment closed
+        if: github.event.action == 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' '{"previewUrl":"","productionUrl":"","playgroundUrl":"","pages":[]}' > /tmp/preview-pages.json
+          php docs/scripts/write-pr-preview-comment.php /tmp/preview-pages.json closed > /tmp/preview-comment.md
+          existing="$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | contains("<!-- playground-docs-pr-preview -->")) | .id' | head -n 1)"
+          if [ -n "${existing}" ]; then
+            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" -f body="$(cat /tmp/preview-comment.md)"
+          fi
+
+  fork-preview:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Skip publishing for fork pull requests
+        run: |
+          echo "Fork pull requests are built by the pull request checks workflow."
+          echo "Static preview publishing is skipped so the workflow token stays read-only."
