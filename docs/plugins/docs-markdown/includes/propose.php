@@ -20,16 +20,23 @@ function docs_md_find_page_by_path( $relative ) {
 	if ( '' === $relative || false !== strpos( $relative, '..' ) ) {
 		return null;
 	}
+	list( $section, $local ) = docs_md_split_public_path( $relative );
 	$pages = get_posts(
 		array(
 			'post_type'      => 'page',
 			'post_status'    => 'any',
-			'posts_per_page' => 1,
+			'posts_per_page' => 20,
 			'meta_key'       => DOCS_MD_PATH_META,
-			'meta_value'     => $relative,
+			'meta_value'     => $local,
 		)
 	);
-	return $pages ? $pages[0] : null;
+	foreach ( $pages as $page ) {
+		$page_section = docs_md_page_section( $page->ID );
+		if ( $page_section['id'] === $section['id'] ) {
+			return $page;
+		}
+	}
+	return null;
 }
 
 /**
@@ -176,7 +183,7 @@ function docs_md_enqueue_editor_guide() {
 			'nonce'      => wp_create_nonce( 'wp_rest' ),
 			'siteEditor' => $site_editor,
 			'themeDir'   => docs_md_site_config_value( 'themeDir' ),
-			'contentDir' => docs_md_site_config_value( 'contentDir' ),
+			'contentDir' => $post_id ? docs_md_page_section( $post_id )['contentDir'] : docs_md_site_config_value( 'contentDir' ),
 		)
 	);
 }

@@ -43,6 +43,8 @@ jobs:
           path: docs/output/roundtrip.diff
       - name: Portability check
         run: bash docs/scripts/test-portability.sh
+      - name: Build site templates
+        run: bash docs/scripts/build-examples.sh
 
   edit-blueprint:
     runs-on: ubuntu-latest

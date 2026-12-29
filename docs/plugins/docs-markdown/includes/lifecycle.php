@@ -26,7 +26,7 @@ function docs_md_delete_page_file( $post_id ) {
 	if ( ! is_string( $relative ) || '' === $relative ) {
 		return;
 	}
-	$absolute = DOCS_ROOT . '/' . $relative;
+	$absolute = docs_md_page_root( $post_id ) . '/' . $relative;
 	if ( is_file( $absolute ) ) {
 		unlink( $absolute );
 	}
@@ -71,8 +71,9 @@ function docs_md_relocate_page_file( $post, $relative ) {
 		return $relative;
 	}
 
-	$from = DOCS_ROOT . '/' . $relative;
-	$to   = DOCS_ROOT . '/' . $desired;
+	$root = docs_md_page_root( $post->ID );
+	$from = $root . '/' . $relative;
+	$to   = $root . '/' . $desired;
 	if ( is_readable( $to ) ) {
 		docs_md_store_warning( $post->ID, 'Could not move ' . $relative . ' to ' . $desired . ' because that file already exists.' );
 		return $relative;

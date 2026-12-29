@@ -1,0 +1,20 @@
+{
+	"repository": "juanma-wp/wp-playground-docs",
+	"branch": "main",
+	"kitDir": "docs",
+	"contentDir": "docs/templates/landing-only/landing",
+	"themeDir": "docs/theme",
+	"playgroundContentRoot": "/site/landing",
+	"playgroundThemeRoot": "/docs/theme",
+	"siteTitle": "Lumen Desk",
+	"pagesBasePath": "/",
+	"sections": [
+		{
+			"id": "landing",
+			"type": "landing",
+			"path": "/",
+			"contentDir": "docs/templates/landing-only/landing",
+			"playgroundRoot": "/site/landing"
+		}
+	]
+}

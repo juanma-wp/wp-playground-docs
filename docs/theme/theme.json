@@ -63,6 +63,23 @@
 			}
 		}
 	},
+	"customTemplates": [
+		{
+			"name": "landing",
+			"title": "Landing",
+			"postTypes": [ "page" ]
+		},
+		{
+			"name": "blog",
+			"title": "Blog",
+			"postTypes": [ "page" ]
+		},
+		{
+			"name": "search",
+			"title": "Search",
+			"postTypes": [ "page" ]
+		}
+	],
 	"templateParts": [
 		{
 			"name": "header",

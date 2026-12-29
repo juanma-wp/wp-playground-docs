@@ -7,11 +7,39 @@
  */
 
 $kit = dirname( __DIR__ );
-$config_path = $kit . '/docs-site.json';
+$host = dirname( $kit );
+$config_path = getenv( 'DOCS_SITE_CONFIG' ) ?: ( $kit . '/docs-site.json' );
+$blueprint_dir = getenv( 'DOCS_BLUEPRINT_DIR' ) ?: ( $kit . '/blueprints' );
 $config = json_decode( (string) file_get_contents( $config_path ), true );
 if ( ! is_array( $config ) ) {
 	fwrite( STDERR, "Could not read {$config_path}\n" );
 	exit( 1 );
+}
+
+$config_repo_path = ltrim( str_replace( '\\', '/', substr( realpath( $config_path ) ?: $config_path, strlen( realpath( $host ) ?: $host ) ) ), '/' );
+if ( '' === $config_repo_path || str_starts_with( $config_repo_path, '..' ) ) {
+	$config_repo_path = trim( (string) ( $config['kitDir'] ?? 'docs' ), '/' ) . '/docs-site.json';
+}
+
+$sections = array();
+if ( ! empty( $config['sections'] ) && is_array( $config['sections'] ) ) {
+	foreach ( $config['sections'] as $section ) {
+		if ( ! is_array( $section ) || empty( $section['contentDir'] ) ) {
+			continue;
+		}
+		$dir  = trim( (string) $section['contentDir'], '/' );
+		$root = rtrim( (string) ( $section['playgroundRoot'] ?? ( '/' . $dir ) ), '/' );
+		$sections[] = array(
+			'from' => $dir,
+			'to'   => $root,
+		);
+	}
+}
+if ( ! $sections ) {
+	$sections[] = array(
+		'from' => trim( (string) ( $config['contentDir'] ?? 'docs/content' ), '/' ),
+		'to'   => rtrim( (string) ( $config['playgroundContentRoot'] ?? '/docs/content' ), '/' ),
+	);
 }
 
 $repository = getenv( 'GITHUB_REPOSITORY' ) ?: ( $config['repository'] ?? '' );
@@ -23,6 +51,7 @@ $title      = $config['siteTitle'] ?? 'Documentation';
 $repo_url   = 'https://github.com/' . $repository;
 $zip_name   = basename( $repository ) . '-' . $branch;
 $raw        = 'https://raw.githubusercontent.com/' . $repository . '/' . $branch;
+$copy_code  = '<?php $repo = "/repo/' . $zip_name . '"; $copies = ' . var_export( $sections, true ) . '; foreach ( $copies as $copy ) { $from = $repo . "/" . $copy["from"]; $to = $copy["to"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . "/' . $config_repo_path . '" ) ) { copy( $repo . "/' . $config_repo_path . '", "/docs-site.json" ); }';
 
 $disable_welcome = ' $admin = get_user_by( "login", "admin" ); if ( $admin ) { $prefs = get_user_meta( $admin->ID, "wp_persisted_preferences", true ); if ( ! is_array( $prefs ) ) { $prefs = array(); } foreach ( array( "core", "core/edit-post", "core/edit-site" ) as $scope ) { if ( empty( $prefs[ $scope ] ) || ! is_array( $prefs[ $scope ] ) ) { $prefs[ $scope ] = array(); } $prefs[ $scope ]["welcomeGuide"] = false; $prefs[ $scope ]["welcomeGuideTemplate"] = false; } update_user_meta( $admin->ID, "wp_persisted_preferences", $prefs ); }';
 
@@ -56,7 +85,7 @@ $edit = array(
 		),
 		array(
 			'step' => 'runPHP',
-			'code' => '<?php $kit = "/repo/' . $zip_name . '/' . $kit_dir . '"; $from = $kit . "/content"; $to = "' . $content . '"; $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } if ( is_readable( $kit . "/docs-site.json" ) ) { copy( $kit . "/docs-site.json", "/docs-site.json" ); }',
+			'code' => $copy_code,
 		),
 		array(
 			'step'      => 'installTheme',
@@ -192,7 +221,10 @@ foreach ( $edit['steps'] as $index => $step ) {
 array_splice( $edit['steps'], $insert_at, 0, $plugin_steps );
 
 $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
-file_put_contents( $kit . '/blueprints/edit.json', json_encode( $edit, $flags ) . "\n" );
-file_put_contents( $kit . '/blueprints/build.json', json_encode( $build, $flags ) . "\n" );
-file_put_contents( $kit . '/blueprints/serve.json', json_encode( $serve, $flags ) . "\n" );
+if ( ! is_dir( $blueprint_dir ) ) {
+	mkdir( $blueprint_dir, 0777, true );
+}
+file_put_contents( $blueprint_dir . '/edit.json', json_encode( $edit, $flags ) . "\n" );
+file_put_contents( $blueprint_dir . '/build.json', json_encode( $build, $flags ) . "\n" );
+file_put_contents( $blueprint_dir . '/serve.json', json_encode( $serve, $flags ) . "\n" );
 echo "Wrote blueprints from docs-site.json\n";

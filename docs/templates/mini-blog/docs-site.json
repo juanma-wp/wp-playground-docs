@@ -1,0 +1,15 @@
+{
+	"repository": "juanma-wp/wp-playground-docs",
+	"branch": "main",
+	"kitDir": "docs",
+	"contentDir": "docs/templates/mini-blog/blog",
+	"themeDir": "docs/theme",
+	"playgroundContentRoot": "/site/blog",
+	"playgroundThemeRoot": "/docs/theme",
+	"siteTitle": "Lumen Desk Guides",
+	"pagesBasePath": "/",
+	"sections": [
+		{"id": "landing", "type": "landing", "path": "/", "contentDir": "docs/templates/mini-blog/landing", "playgroundRoot": "/site/landing"},
+		{"id": "blog", "type": "blog", "path": "/blog/", "contentDir": "docs/templates/mini-blog/blog", "playgroundRoot": "/site/blog"}
+	]
+}

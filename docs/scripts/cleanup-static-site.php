@@ -78,22 +78,87 @@ docs_cleanup_inject_doc_chrome( $site );
 docs_cleanup_inject_edit_links( $site );
 docs_cleanup_rewrite_header_edit_links( $site );
 
-$assets_src = dirname( __DIR__ ) . '/content/assets';
 $assets_dst = $site . '/docs-assets';
-if ( is_dir( $assets_src ) ) {
-	docs_cleanup_copy_dir( $assets_src, $assets_dst );
+foreach ( docs_cleanup_sections() as $section ) {
+	$assets_src = $section['root'] . '/assets';
+	if ( is_dir( $assets_src ) ) {
+		docs_cleanup_copy_dir( $assets_src, $assets_dst );
+	}
 }
 
-docs_cleanup_write_markdown_copies( $site, dirname( __DIR__ ) . '/content' );
+docs_cleanup_write_markdown_copies( $site );
 
 echo "Removed {$removed} source/runtime files; rewrote {$rewritten} text files.\n";
 
-function docs_cleanup_edit_url( $markdown_path ) {
-	$config_path = dirname( __DIR__ ) . '/docs-site.json';
+function docs_cleanup_config() {
+	static $config = null;
+	if ( null !== $config ) {
+		return $config;
+	}
+	$config_path = getenv( 'DOCS_SITE_CONFIG' ) ?: ( dirname( __DIR__ ) . '/docs-site.json' );
 	$config      = is_readable( $config_path ) ? json_decode( (string) file_get_contents( $config_path ), true ) : array();
 	if ( ! is_array( $config ) ) {
 		$config = array();
 	}
+	return $config;
+}
+
+/**
+ * Section content roots for this build.
+ *
+ * @return array<int,array<string,string>>
+ */
+function docs_cleanup_sections() {
+	$config   = docs_cleanup_config();
+	$host     = dirname( dirname( __DIR__ ) );
+	$sections = array();
+	if ( ! empty( $config['sections'] ) && is_array( $config['sections'] ) ) {
+		foreach ( $config['sections'] as $section ) {
+			if ( ! is_array( $section ) || empty( $section['type'] ) || empty( $section['contentDir'] ) ) {
+				continue;
+			}
+			$path = trim( (string) ( $section['path'] ?? '/' ), '/' );
+			$sections[] = array(
+				'id'   => ! empty( $section['id'] ) ? (string) $section['id'] : (string) $section['type'],
+				'type' => (string) $section['type'],
+				'path' => $path,
+				'root' => $host . '/' . trim( (string) $section['contentDir'], '/' ),
+			);
+		}
+	}
+	if ( ! $sections ) {
+		$sections[] = array(
+			'id'   => 'docs',
+			'type' => 'docs',
+			'path' => '',
+			'root' => dirname( __DIR__ ) . '/content',
+		);
+	}
+	return $sections;
+}
+
+function docs_cleanup_docs_section() {
+	foreach ( docs_cleanup_sections() as $section ) {
+		if ( 'docs' === $section['type'] ) {
+			return $section;
+		}
+	}
+	return docs_cleanup_sections()[0];
+}
+
+function docs_cleanup_public_path( array $section, $relative ) {
+	$sections = docs_cleanup_sections();
+	if ( 1 === count( $sections ) && empty( docs_cleanup_config()['sections'] ) ) {
+		return $relative;
+	}
+	if ( 1 === count( $sections ) ) {
+		return $relative;
+	}
+	return $section['id'] . '/' . $relative;
+}
+
+function docs_cleanup_edit_url( $markdown_path ) {
+	$config = docs_cleanup_config();
 	$repo      = getenv( 'GITHUB_REPOSITORY' ) ?: ( $config['repository'] ?? '' );
 	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
 	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs/content';
@@ -113,19 +178,60 @@ function docs_cleanup_edit_url( $markdown_path ) {
 		'ghexport-allow-include-zip' => 'no',
 		'url'                        => '/wp-admin/?docs_md_edit=' . $markdown_path,
 	);
-	return 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 ) . '&ghexport-path=' . rawurlencode( $content ) . '&ghexport-path=' . rawurlencode( $theme_dir );
+	$url = 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
+	$paths = array( $content, $theme_dir );
+	foreach ( docs_cleanup_sections() as $section ) {
+		$config_dir = '';
+		foreach ( ( docs_cleanup_config()['sections'] ?? array() ) as $raw ) {
+			$id = ! empty( $raw['id'] ) ? (string) $raw['id'] : (string) ( $raw['type'] ?? '' );
+			if ( $id === $section['id'] && ! empty( $raw['contentDir'] ) ) {
+				$config_dir = trim( (string) $raw['contentDir'], '/' );
+			}
+		}
+		if ( '' !== $config_dir ) {
+			$paths[] = $config_dir;
+		}
+	}
+	foreach ( array_unique( $paths ) as $export_path ) {
+		$url .= '&ghexport-path=' . rawurlencode( $export_path );
+	}
+	return $url;
 }
 
 function docs_cleanup_html_to_markdown_path( $relative_html ) {
 	$relative_html = str_replace( '\\', '/', $relative_html );
+	foreach ( docs_cleanup_sections() as $section ) {
+		$prefix = '' === $section['path'] ? '' : $section['path'] . '/';
+		if ( '' !== $prefix && ! str_starts_with( $relative_html, $prefix ) && $relative_html !== $section['path'] . '/index.html' && $relative_html !== 'index.html' ) {
+			continue;
+		}
+		if ( '' !== $prefix && 'index.html' === $relative_html ) {
+			continue;
+		}
+		$local = '' === $prefix ? $relative_html : substr( $relative_html, strlen( $prefix ) );
+		if ( 'docs' === $section['type'] && '' !== $section['path'] && $relative_html === $section['path'] . '/index.html' ) {
+			$local = 'index.html';
+		}
+		if ( 'landing' === $section['type'] && '' === $section['path'] && 'index.html' !== $relative_html && ! is_readable( $section['root'] . '/index.md' ) ) {
+			continue;
+		}
+		$mapped = docs_cleanup_local_html_to_markdown( $local, $section['root'] );
+		if ( '' !== $mapped ) {
+			return docs_cleanup_public_path( $section, $mapped );
+		}
+	}
+	return '';
+}
+
+function docs_cleanup_local_html_to_markdown( $relative_html, $docs ) {
+	$docs = rtrim( $docs, '/' ) . '/';
 	if ( 'index.html' === $relative_html ) {
-		return 'index.md';
+		return is_readable( $docs . 'index.md' ) ? 'index.md' : '';
 	}
 	if ( str_ends_with( $relative_html, '/index.html' ) ) {
-		$dir = substr( $relative_html, 0, -strlen( '/index.html' ) );
+		$dir      = substr( $relative_html, 0, -strlen( '/index.html' ) );
 		$as_index = $dir . '/index.md';
 		$as_file  = $dir . '.md';
-		$docs     = dirname( __DIR__ ) . '/content/';
 		if ( is_readable( $docs . $as_file ) ) {
 			return $as_file;
 		}
@@ -142,7 +248,18 @@ function docs_cleanup_html_to_markdown_path( $relative_html ) {
  * @param string $site Site export directory.
  */
 function docs_cleanup_inject_doc_chrome( $site ) {
-	$pages = docs_cleanup_ordered_export_pages( dirname( __DIR__ ) . '/content' );
+	$docs_section = docs_cleanup_docs_section();
+	$pages = docs_cleanup_ordered_export_pages( $docs_section['root'] );
+	if ( '' !== $docs_section['path'] ) {
+		foreach ( $pages as &$page ) {
+			$page['html'] = $docs_section['path'] . '/' . $page['html'];
+			foreach ( $page['crumbs'] as &$crumb ) {
+				$crumb['html'] = $docs_section['path'] . '/' . $crumb['html'];
+			}
+			unset( $crumb );
+		}
+		unset( $page );
+	}
 	$by_html = array();
 	foreach ( $pages as $index => $page ) {
 		$by_html[ $page['html'] ] = $index;
@@ -426,25 +543,11 @@ function docs_cleanup_inject_search( $site ) {
  * @param string $site Site export directory.
  * @param string $docs Markdown source directory.
  */
-function docs_cleanup_write_markdown_copies( $site, $docs ) {
-	$pages = array();
-	$iterator = new RecursiveIteratorIterator(
-		new RecursiveDirectoryIterator( $docs, FilesystemIterator::SKIP_DOTS )
-	);
-	foreach ( $iterator as $file ) {
-		if ( ! $file->isFile() || 'md' !== strtolower( $file->getExtension() ) ) {
-			continue;
-		}
-		$relative = ltrim( str_replace( '\\', '/', substr( $file->getPathname(), strlen( $docs ) ) ), '/' );
-		if ( str_starts_with( $relative, 'assets/' ) ) {
-			continue;
-		}
-		$pages[] = $relative;
-	}
-	sort( $pages );
-
-	$lines = array(
-		'# Lumen Desk',
+function docs_cleanup_write_markdown_copies( $site ) {
+	$config = docs_cleanup_config();
+	$title  = ! empty( $config['siteTitle'] ) ? $config['siteTitle'] : 'Lumen Desk';
+	$lines  = array(
+		'# ' . $title,
 		'',
 		'> Fictional documentation published from Markdown.',
 		'',
@@ -452,13 +555,38 @@ function docs_cleanup_write_markdown_copies( $site, $docs ) {
 		'',
 	);
 
-	foreach ( $pages as $relative ) {
-		$target = docs_cleanup_markdown_export_path( $relative );
-		$dest   = $site . '/' . $target;
-		wp_mkdir_p_fallback( dirname( $dest ) );
-		copy( $docs . '/' . $relative, $dest );
-		$title = docs_cleanup_markdown_title( $docs . '/' . $relative );
-		$lines[] = '- [' . $title . '](' . $target . ')';
+	foreach ( docs_cleanup_sections() as $section ) {
+		$docs = $section['root'];
+		if ( ! is_dir( $docs ) ) {
+			continue;
+		}
+		$pages = array();
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator( $docs, FilesystemIterator::SKIP_DOTS )
+		);
+		foreach ( $iterator as $file ) {
+			if ( ! $file->isFile() || 'md' !== strtolower( $file->getExtension() ) ) {
+				continue;
+			}
+			$relative = ltrim( str_replace( '\\', '/', substr( $file->getPathname(), strlen( $docs ) ) ), '/' );
+			if ( str_starts_with( $relative, 'assets/' ) ) {
+				continue;
+			}
+			$pages[] = $relative;
+		}
+		sort( $pages );
+
+		foreach ( $pages as $relative ) {
+			$target = docs_cleanup_markdown_export_path( $relative );
+			if ( '' !== $section['path'] ) {
+				$target = $section['path'] . '/' . $target;
+			}
+			$dest = $site . '/' . $target;
+			wp_mkdir_p_fallback( dirname( $dest ) );
+			copy( $docs . '/' . $relative, $dest );
+			$page_title = docs_cleanup_markdown_title( $docs . '/' . $relative );
+			$lines[]    = '- [' . $page_title . '](' . $target . ')';
+		}
 	}
 
 	file_put_contents( $site . '/llms.txt', implode( "\n", $lines ) . "\n" );

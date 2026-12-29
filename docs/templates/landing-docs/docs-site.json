@@ -1,0 +1,27 @@
+{
+	"repository": "juanma-wp/wp-playground-docs",
+	"branch": "main",
+	"kitDir": "docs",
+	"contentDir": "docs/templates/landing-docs/content",
+	"themeDir": "docs/theme",
+	"playgroundContentRoot": "/site/docs",
+	"playgroundThemeRoot": "/docs/theme",
+	"siteTitle": "Lumen Desk",
+	"pagesBasePath": "/",
+	"sections": [
+		{
+			"id": "landing",
+			"type": "landing",
+			"path": "/",
+			"contentDir": "docs/templates/landing-docs/landing",
+			"playgroundRoot": "/site/landing"
+		},
+		{
+			"id": "docs",
+			"type": "docs",
+			"path": "/docs/",
+			"contentDir": "docs/templates/landing-docs/content",
+			"playgroundRoot": "/site/docs"
+		}
+	]
+}

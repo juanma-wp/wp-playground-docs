@@ -16,4 +16,4 @@ Published site: [https://juanma-wp.github.io/wp-playground-docs/](https://juanma
 
 The build writes a plain folder of HTML with relative URLs at `docs/output/site`. The same folder can be published to GitHub Pages, Netlify, Cloudflare Pages, or S3. Point the host at that directory. No server runtime is required.
 
-Kit details, local commands, and the edit flow are in [`docs/README.md`](docs/README.md).
+Kit details, local commands, and the edit flow are in [`docs/README.md`](docs/README.md). Site shapes for a docs-only site, a landing page plus docs, or a landing page alone are in [`docs/templates/`](docs/templates/README.md).

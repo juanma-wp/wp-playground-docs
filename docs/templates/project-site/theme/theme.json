@@ -1,0 +1,38 @@
+{
+	"$schema": "https://schemas.wp.org/wp/6.8/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": false,
+		"layout": {
+			"contentSize": "1120px",
+			"wideSize": "1120px"
+		},
+		"color": {
+			"palette": [
+				{ "slug": "ink", "color": "#29476C", "name": "Ink" },
+				{ "slug": "paper", "color": "#FEFDF0", "name": "Paper" },
+				{ "slug": "muted", "color": "#4A6382", "name": "Muted" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{ "fontFamily": "\"JetBrains Mono\", ui-monospace, monospace", "slug": "mono", "name": "JetBrains Mono" },
+				{ "fontFamily": "\"Space Grotesk\", system-ui, sans-serif", "slug": "sans", "name": "Space Grotesk" }
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "#FEFDF0",
+			"text": "#29476C"
+		},
+		"typography": {
+			"fontFamily": "var(--wp--preset--font-family--sans)"
+		}
+	},
+	"customTemplates": [
+		{ "name": "landing", "title": "Landing", "postTypes": ["page"] },
+		{ "name": "blog", "title": "Blog", "postTypes": ["page"] },
+		{ "name": "search", "title": "Search", "postTypes": ["page"] }
+	]
+}

@@ -1,0 +1,20 @@
+/* Keep WordPress wrappers from changing the copied layout. */
+.wp-site-blocks{padding:0}
+.wp-site-blocks > *{margin-block-start:0}
+header.wp-block-template-part,
+footer.wp-block-template-part,
+main.wp-block-group{display:contents}
+.wp-block-post-title{font:inherit;letter-spacing:inherit}
+.post-hero .wp-block-post-title{font-family:var(--mono);font-weight:700;line-height:1.12;letter-spacing:-.03em;font-size:clamp(1.7rem,3.4vw,2.35rem);margin:0 0 .8rem}
+.docs-wrap > .wp-block-html,
+.docs-wrap > .wp-block-post-content,
+.index-wrap > .wp-block-html,
+.index-wrap > .wp-block-post-content{display:contents}
+.docs-wrap .wp-block-post-title{display:none}
+.post .wp-block-post-content,
+.post .entry-content{max-width:none;margin:0}
+.docs-edit-link,
+.docs-breadcrumbs,
+.docs-pagination,
+.aftoc{display:none !important}
+.wp-block-post-content > :first-child{margin-top:0}

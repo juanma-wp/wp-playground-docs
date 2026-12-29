@@ -44,7 +44,7 @@ function docs_md_maybe_import() {
 	if ( ! empty( $GLOBALS['docs_md_importing'] ) || get_option( DOCS_MD_READY_OPTION ) ) {
 		return;
 	}
-	if ( ! is_dir( DOCS_ROOT ) ) {
+	if ( ! docs_md_any_section_root_exists() ) {
 		return;
 	}
 	docs_md_import();
@@ -113,8 +113,8 @@ function docs_md_allowed_block_types( $allowed_block_types, $context ) {
  * docs/assets is copied to wp-content/docs-assets so images resolve.
  */
 function docs_md_import() {
-	if ( ! is_dir( DOCS_ROOT ) ) {
-		return new WP_Error( 'docs_md_missing', 'DOCS_ROOT is not a directory: ' . DOCS_ROOT );
+	if ( ! docs_md_any_section_root_exists() ) {
+		return new WP_Error( 'docs_md_missing', 'No section content directory is available.' );
 	}
 	if ( ! empty( $GLOBALS['docs_md_importing'] ) ) {
 		return true;
@@ -133,48 +133,19 @@ function docs_md_import() {
 	docs_md_delete_imported_pages();
 	docs_md_delete_default_posts();
 
-	$files = docs_md_list_markdown_files( DOCS_ROOT );
-	usort(
-		$files,
-		static function ( $a, $b ) {
-			return substr_count( $a, '/' ) <=> substr_count( $b, '/' );
-		}
-	);
-
-	$index_ids = array();
-	$front_id  = 0;
-
-	// Create folder index pages first so children can attach to them.
-	foreach ( $files as $relative ) {
-		if ( 'index.md' !== basename( $relative ) ) {
-			continue;
-		}
-		$parsed  = docs_md_parse_file( DOCS_ROOT . '/' . $relative, $relative );
-		$dir     = docs_md_dirname( $relative );
-		$parent  = 0;
-		if ( '' !== $dir ) {
-			$parent_dir = docs_md_dirname( $dir );
-			$parent     = ( '' !== $parent_dir && isset( $index_ids[ $parent_dir ] ) ) ? $index_ids[ $parent_dir ] : 0;
-		}
-		$post_id = docs_md_insert_page( $parsed, $parent );
-		if ( is_wp_error( $post_id ) ) {
-			continue;
-		}
-		$index_ids[ $dir ] = $post_id;
-		if ( 'index.md' === $relative ) {
-			$front_id = $post_id;
+	$front_id = 0;
+	foreach ( docs_md_site_sections() as $section ) {
+		$imported_front = docs_md_import_section( $section );
+		if ( $imported_front && ( 'landing' === $section['type'] || ( ! $front_id && '/' === $section['path'] ) ) ) {
+			$front_id = $imported_front;
 		}
 	}
 
-	foreach ( $files as $relative ) {
-		if ( 'index.md' === basename( $relative ) ) {
-			continue;
+	if ( ! $front_id ) {
+		$docs = docs_md_section_by_type( 'docs' );
+		if ( $docs ) {
+			$front_id = docs_md_find_section_index_id( $docs );
 		}
-		$parsed  = docs_md_parse_file( DOCS_ROOT . '/' . $relative, $relative );
-		$dir     = docs_md_dirname( $relative );
-		// Root pages stay top-level. Nested files attach to their folder index.
-		$parent  = ( '' !== $dir && isset( $index_ids[ $dir ] ) ) ? $index_ids[ $dir ] : 0;
-		docs_md_insert_page( $parsed, $parent );
 	}
 
 	if ( $front_id ) {
@@ -221,21 +192,24 @@ function docs_md_save_page( $post_id, $post ) {
 			);
 			$post->menu_order = $order;
 		}
+		$section = docs_md_section_for_new_page( $post );
+		update_post_meta( $post_id, DOCS_MD_SECTION_META, $section['id'] );
 		$relative = docs_md_new_relative_path( $post );
 		update_post_meta( $post_id, DOCS_MD_PATH_META, $relative );
 	} else {
 		$relative = docs_md_relocate_page_file( $post, $relative );
 	}
 
-	$absolute = DOCS_ROOT . '/' . $relative;
+	$absolute = docs_md_page_root( $post_id ) . '/' . $relative;
 	$original = get_post_meta( $post_id, DOCS_MD_SOURCE_META, true );
 	if ( ! is_string( $original ) || '' === $original ) {
 		$original = is_readable( $absolute ) ? (string) file_get_contents( $absolute ) : '';
 	}
 
 	docs_md_collect_uploaded_assets( $post->post_content );
-	$blocks = docs_md_blocks_to_relative_urls( $post->post_content, $relative );
-	$blocks = docs_md_prefer_original_hrefs( $blocks, $original, $relative );
+	$section = docs_md_page_section( $post_id );
+	$blocks  = docs_md_blocks_to_relative_urls( $post->post_content, $relative, $section );
+	$blocks  = docs_md_prefer_original_hrefs( $blocks, $original, $relative, $section );
 	$blocks = docs_md_code_block_pro_to_core( $blocks, $original );
 	$next   = docs_md_patch_markdown( $original, $blocks, $post, $relative );
 	$next   = docs_md_restore_fence_meta( $next, $post->post_content );
@@ -251,7 +225,37 @@ function docs_md_save_page( $post_id, $post ) {
  * Convert stored Markdown to blocks when the editor or the front end reads a page.
  */
 add_filter( 'the_content', 'docs_md_render_content', 0 );
+add_filter( 'the_content', 'docs_md_append_landing_cta', 20 );
 add_filter( 'the_content', 'docs_md_append_edit_link', 30 );
+
+/**
+ * Append the landing call to action from front matter.
+ *
+ * @param string $content Page HTML.
+ * @return string
+ */
+function docs_md_append_landing_cta( $content ) {
+	$post = get_post();
+	if ( ! $post || 'page' !== $post->post_type ) {
+		return $content;
+	}
+	$section = docs_md_page_section( $post->ID );
+	if ( 'landing' !== $section['type'] ) {
+		return $content;
+	}
+	$label = (string) get_post_meta( $post->ID, '_docs_md_cta', true );
+	$href  = (string) get_post_meta( $post->ID, '_docs_md_cta_href', true );
+	if ( '' === $label || '' === $href || false !== strpos( $content, 'class="landing-cta"' ) ) {
+		return $content;
+	}
+	if ( ! docs_md_is_external_url( $href ) && ! str_starts_with( $href, '/' ) ) {
+		$found = docs_md_find_markdown_target( $href, $section );
+		if ( $found ) {
+			$href = docs_md_section_permalink( $found['section'], $found['relative'] );
+		}
+	}
+	return $content . '<p class="landing-cta"><a href="' . esc_url( $href ) . '">' . esc_html( $label ) . '</a></p>';
+}
 function docs_md_render_content( $content ) {
 	$post = get_post();
 	if ( ! $post || 'page' !== $post->post_type ) {
@@ -260,7 +264,7 @@ function docs_md_render_content( $content ) {
 	$content  = docs_md_markdown_or_blocks_to_blocks( $content, $post );
 	$relative = get_post_meta( $post->ID, DOCS_MD_PATH_META, true );
 	if ( $relative ) {
-		$content = docs_md_blocks_to_site_urls( $content, $relative );
+		$content = docs_md_blocks_to_site_urls( $content, $relative, docs_md_page_section( $post->ID ) );
 	}
 	return $content;
 }
@@ -307,6 +311,50 @@ function docs_md_pre_get_posts( $query ) {
 
 add_filter( 'comments_open', '__return_false', 20 );
 add_filter( 'pings_open', '__return_false', 20 );
+
+/**
+ * Keep landing pages out of the documentation page list.
+ *
+ * @param int[] $excludes Page IDs.
+ * @return int[]
+ */
+add_filter( 'wp_list_pages_excludes', 'docs_md_exclude_landing_pages' );
+function docs_md_exclude_landing_pages( $excludes ) {
+	$ids = array();
+	foreach ( docs_md_site_sections() as $section ) {
+		if ( 'docs' === $section['type'] ) {
+			continue;
+		}
+		$pages = get_posts(
+			array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'meta_key'       => DOCS_MD_SECTION_META,
+				'meta_value'     => $section['id'],
+				'fields'         => 'ids',
+			)
+		);
+		$ids = array_merge( $ids, array_map( 'intval', $pages ) );
+	}
+	return array_values( array_unique( array_merge( (array) $excludes, $ids ) ) );
+}
+
+/**
+ * A docs-only site published under /docs/ sends the site root there.
+ */
+add_action( 'template_redirect', 'docs_md_redirect_docs_only_root' );
+function docs_md_redirect_docs_only_root() {
+	if ( is_admin() || docs_md_section_by_type( 'landing' ) ) {
+		return;
+	}
+	$docs = docs_md_section_by_type( 'docs' );
+	if ( ! $docs || '/' === $docs['path'] || ! is_front_page() ) {
+		return;
+	}
+	wp_safe_redirect( home_url( $docs['path'] ), 302 );
+	exit;
+}
 
 /**
  * Serve copied documentation assets.
@@ -362,6 +410,119 @@ function docs_md_list_markdown_files( $root ) {
 	return $files;
 }
 
+/**
+ * Import one section's Markdown tree.
+ *
+ * @param array<string,string> $section Section.
+ * @return int Front-page candidate ID, or 0.
+ */
+function docs_md_import_section( array $section ) {
+	$root = docs_md_section_root( $section );
+	if ( ! is_dir( $root ) ) {
+		return 0;
+	}
+
+	$GLOBALS['docs_md_current_section'] = $section;
+	$files = docs_md_list_markdown_files( $root );
+	usort(
+		$files,
+		static function ( $a, $b ) {
+			return substr_count( $a, '/' ) <=> substr_count( $b, '/' );
+		}
+	);
+
+	$index_ids  = array();
+	$section_id = 0;
+	$nested     = '/' !== $section['path'];
+	$root_slug  = $nested ? basename( untrailingslashit( $section['path'] ) ) : '';
+
+	foreach ( $files as $relative ) {
+		if ( 'index.md' !== basename( $relative ) ) {
+			continue;
+		}
+		$parsed = docs_md_parse_file( $root . '/' . $relative, $relative );
+		$dir    = docs_md_dirname( $relative );
+		$parent = 0;
+		if ( '' !== $dir ) {
+			$parent_dir = docs_md_dirname( $dir );
+			if ( '' !== $parent_dir && isset( $index_ids[ $parent_dir ] ) ) {
+				$parent = $index_ids[ $parent_dir ];
+			} elseif ( $nested && $section_id ) {
+				$parent = $section_id;
+			}
+		} elseif ( $nested && $root_slug ) {
+			$parsed['slug'] = sanitize_title( $root_slug );
+		}
+		$post_id = docs_md_insert_page( $parsed, $parent, $section );
+		if ( is_wp_error( $post_id ) ) {
+			continue;
+		}
+		$index_ids[ $dir ] = $post_id;
+		if ( 'index.md' === $relative ) {
+			$section_id = $post_id;
+		}
+	}
+
+	foreach ( $files as $relative ) {
+		if ( 'index.md' === basename( $relative ) ) {
+			continue;
+		}
+		$parsed = docs_md_parse_file( $root . '/' . $relative, $relative );
+		$dir    = docs_md_dirname( $relative );
+		$parent = 0;
+		if ( '' !== $dir && isset( $index_ids[ $dir ] ) ) {
+			$parent = $index_ids[ $dir ];
+		} elseif ( $nested && $section_id ) {
+			$parent = $section_id;
+		}
+		docs_md_insert_page( $parsed, $parent, $section );
+	}
+
+	unset( $GLOBALS['docs_md_current_section'] );
+	return (int) $section_id;
+}
+
+/**
+ * Page ID of a section index, if it was imported.
+ *
+ * @param array<string,string> $section Section.
+ * @return int
+ */
+function docs_md_find_section_index_id( array $section ) {
+	$pages = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'meta_query'     => array(
+				array(
+					'key'   => DOCS_MD_PATH_META,
+					'value' => 'index.md',
+				),
+				array(
+					'key'   => DOCS_MD_SECTION_META,
+					'value' => $section['id'],
+				),
+			),
+		)
+	);
+	return $pages ? (int) $pages[0]->ID : 0;
+}
+
+/**
+ * Section for a page created in the editor.
+ *
+ * @param WP_Post $post Page.
+ * @return array<string,string>
+ */
+function docs_md_section_for_new_page( $post ) {
+	if ( $post->post_parent ) {
+		return docs_md_page_section( $post->post_parent );
+	}
+	$docs = docs_md_section_by_type( 'docs' );
+	return $docs ? $docs : docs_md_site_sections()[0];
+}
+
 function docs_md_parse_file( $absolute, $relative ) {
 	$raw      = (string) file_get_contents( $absolute );
 	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $raw );
@@ -380,8 +541,9 @@ function docs_md_parse_file( $absolute, $relative ) {
 		$order = docs_md_meta_value( $meta, 'sidebar_position' );
 	}
 
-	$blocks = $document->get_block_markup();
-	$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
+	$blocks  = $document->get_block_markup();
+	$section = isset( $GLOBALS['docs_md_current_section'] ) ? $GLOBALS['docs_md_current_section'] : null;
+	$blocks  = docs_md_blocks_to_site_urls( $blocks, $relative, $section );
 	$blocks = docs_md_blocks_to_code_block_pro( $blocks );
 	$blocks = docs_md_apply_fence_enhancers( $blocks, $raw );
 
@@ -396,7 +558,7 @@ function docs_md_parse_file( $absolute, $relative ) {
 	);
 }
 
-function docs_md_insert_page( array $parsed, $parent_id ) {
+function docs_md_insert_page( array $parsed, $parent_id, $section = null ) {
 	$post_id = wp_insert_post(
 		array(
 			'post_title'   => $parsed['title'],
@@ -414,6 +576,23 @@ function docs_md_insert_page( array $parsed, $parent_id ) {
 	}
 	update_post_meta( $post_id, DOCS_MD_PATH_META, $parsed['relative'] );
 	update_post_meta( $post_id, DOCS_MD_SOURCE_META, $parsed['raw'] );
+	if ( is_array( $section ) ) {
+		update_post_meta( $post_id, DOCS_MD_SECTION_META, $section['id'] );
+		$template = docs_md_meta_value( $parsed['meta'], 'template' );
+		if ( 'landing' === $section['type'] || 'landing' === $template ) {
+			update_post_meta( $post_id, '_wp_page_template', 'landing' );
+		} elseif ( in_array( $section['type'], array( 'blog', 'search' ), true ) ) {
+			update_post_meta( $post_id, '_wp_page_template', $section['type'] );
+		}
+		$cta = docs_md_meta_value( $parsed['meta'], 'cta' );
+		$href = docs_md_meta_value( $parsed['meta'], 'ctaHref' );
+		if ( '' !== $cta ) {
+			update_post_meta( $post_id, '_docs_md_cta', $cta );
+		}
+		if ( '' !== $href ) {
+			update_post_meta( $post_id, '_docs_md_cta_href', $href );
+		}
+	}
 	if ( ! empty( $parsed['meta'] ) && is_array( $parsed['meta'] ) ) {
 		docs_markdown_apply_front_matter_features( $post_id, $parsed['meta'] );
 	}
@@ -447,24 +626,26 @@ function docs_md_delete_default_posts() {
 }
 
 function docs_md_copy_assets() {
-	$source = DOCS_ROOT . '/assets';
 	$target = ABSPATH . 'docs-assets';
-	if ( ! is_dir( $source ) ) {
-		return;
-	}
 	wp_mkdir_p( $target );
-	$iterator = new RecursiveIteratorIterator(
-		new RecursiveDirectoryIterator( $source, FilesystemIterator::SKIP_DOTS ),
-		RecursiveIteratorIterator::SELF_FIRST
-	);
-	foreach ( $iterator as $item ) {
-		$relative = ltrim( str_replace( '\\', '/', substr( $item->getPathname(), strlen( $source ) ) ), '/' );
-		$dest     = $target . '/' . $relative;
-		if ( $item->isDir() ) {
-			wp_mkdir_p( $dest );
-		} else {
-			wp_mkdir_p( dirname( $dest ) );
-			copy( $item->getPathname(), $dest );
+	foreach ( docs_md_site_sections() as $section ) {
+		$source = docs_md_section_root( $section ) . '/assets';
+		if ( ! is_dir( $source ) ) {
+			continue;
+		}
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator( $source, FilesystemIterator::SKIP_DOTS ),
+			RecursiveIteratorIterator::SELF_FIRST
+		);
+		foreach ( $iterator as $item ) {
+			$relative = ltrim( str_replace( '\\', '/', substr( $item->getPathname(), strlen( $source ) ) ), '/' );
+			$dest     = $target . '/' . $relative;
+			if ( $item->isDir() ) {
+				wp_mkdir_p( $dest );
+			} else {
+				wp_mkdir_p( dirname( $dest ) );
+				copy( $item->getPathname(), $dest );
+			}
 		}
 	}
 }
@@ -559,20 +740,20 @@ function docs_md_meta_value( array $meta, $key ) {
  * URL rewriting between repo-relative Markdown and site URLs
  * ---------------------------------------------------------------------- */
 
-function docs_md_blocks_to_site_urls( $blocks, $relative ) {
+function docs_md_blocks_to_site_urls( $blocks, $relative, $section = null ) {
 	return docs_md_rewrite_urls(
 		$blocks,
-		static function ( $url ) use ( $relative ) {
-			return docs_md_markdown_url_to_site( $url, $relative );
+		static function ( $url ) use ( $relative, $section ) {
+			return docs_md_markdown_url_to_site( $url, $relative, $section );
 		}
 	);
 }
 
-function docs_md_blocks_to_relative_urls( $blocks, $relative ) {
+function docs_md_blocks_to_relative_urls( $blocks, $relative, $section = null ) {
 	return docs_md_rewrite_urls(
 		$blocks,
-		static function ( $url ) use ( $relative ) {
-			return docs_md_site_url_to_markdown( $url, $relative );
+		static function ( $url ) use ( $relative, $section ) {
+			return docs_md_site_url_to_markdown( $url, $relative, $section );
 		}
 	);
 }
@@ -593,26 +774,40 @@ function docs_md_rewrite_urls( $content, $callback ) {
 	);
 }
 
-function docs_md_markdown_url_to_site( $url, $relative ) {
+function docs_md_markdown_url_to_site( $url, $relative, $section = null ) {
 	$url = docs_md_unmangle_relative_url( $url );
 	if ( docs_md_is_external_url( $url ) ) {
 		return $url;
 	}
 
+	$section  = is_array( $section ) ? $section : docs_md_default_url_section();
 	$suffix   = docs_md_url_suffix( $url );
-	$resolved = docs_md_resolve_relative_path( $relative, $url );
+	$resolved = docs_md_resolve_relative_path( $relative, $url, $section );
 	if ( str_starts_with( $resolved, 'assets/' ) || str_starts_with( $resolved, 'docs/assets/' ) ) {
 		$asset = str_starts_with( $resolved, 'docs/assets/' ) ? substr( $resolved, strlen( 'docs/' ) ) : $resolved;
 		return home_url( '/docs-assets/' . substr( $asset, strlen( 'assets/' ) ) ) . $suffix;
 	}
-	$markdown_path = docs_md_find_markdown_target( $resolved );
-	if ( $markdown_path ) {
-		return docs_md_markdown_path_to_permalink( $markdown_path ) . $suffix;
+	$found = docs_md_find_markdown_target( $resolved, $section );
+	if ( $found ) {
+		return docs_md_section_permalink( $found['section'], $found['relative'] ) . $suffix;
 	}
 	return $url;
 }
 
-function docs_md_site_url_to_markdown( $url, $relative ) {
+/**
+ * Section used when a URL rewrite has no page context.
+ *
+ * @return array<string,string>
+ */
+function docs_md_default_url_section() {
+	if ( isset( $GLOBALS['docs_md_current_section'] ) && is_array( $GLOBALS['docs_md_current_section'] ) ) {
+		return $GLOBALS['docs_md_current_section'];
+	}
+	$docs = docs_md_section_by_type( 'docs' );
+	return $docs ? $docs : docs_md_site_sections()[0];
+}
+
+function docs_md_site_url_to_markdown( $url, $relative, $section = null ) {
 	$url  = docs_md_unmangle_relative_url( $url );
 	$home = home_url( '/' );
 	$path = $url;
@@ -644,12 +839,14 @@ function docs_md_site_url_to_markdown( $url, $relative ) {
 		return docs_md_relative_href( $relative, $target ) . $suffix;
 	}
 
-	$markdown_path = docs_md_permalink_to_markdown_path( $path );
-	if ( ! $markdown_path ) {
-		$markdown_path = docs_md_find_markdown_target( $path );
+	$section = is_array( $section ) ? $section : docs_md_default_url_section();
+	$found   = docs_md_find_markdown_target( $path, $section );
+	if ( $found && $found['section']['id'] === $section['id'] ) {
+		return docs_md_relative_href( $relative, $found['relative'] ) . $suffix;
 	}
-	if ( $markdown_path ) {
-		return docs_md_relative_href( $relative, $markdown_path ) . $suffix;
+	if ( $found ) {
+		$permalink = docs_md_section_permalink( $found['section'], $found['relative'] );
+		return wp_make_link_relative( $permalink ) . $suffix;
 	}
 	return $url;
 }
@@ -662,18 +859,17 @@ function docs_md_url_suffix( $url ) {
 }
 
 function docs_md_markdown_path_to_permalink( $markdown_path ) {
-	$markdown_path = ltrim( $markdown_path, '/' );
-	if ( 'index.md' === $markdown_path ) {
-		return home_url( '/' );
+	list( $section, $relative ) = docs_md_split_public_path( $markdown_path );
+	if ( ! docs_md_has_explicit_sections() ) {
+		$relative = ltrim( $markdown_path, '/' );
+		$section  = docs_md_default_url_section();
 	}
-	if ( str_ends_with( $markdown_path, '/index.md' ) ) {
-		return home_url( '/' . substr( $markdown_path, 0, -strlen( '/index.md' ) ) . '/' );
-	}
-	return home_url( '/' . preg_replace( '/\.md$/', '', $markdown_path ) . '/' );
+	return docs_md_section_permalink( $section, $relative );
 }
 
 function docs_md_permalink_to_markdown_path( $path ) {
-	return docs_md_find_markdown_target( $path );
+	$found = docs_md_find_markdown_target( $path );
+	return $found ? docs_md_public_path( $found['section'], $found['relative'] ) : '';
 }
 
 /**
@@ -696,7 +892,7 @@ function docs_md_permalink_to_markdown_path( $path ) {
  * @param string $relative Current Markdown path.
  * @return string Block markup.
  */
-function docs_md_prefer_original_hrefs( $blocks, $original, $relative ) {
+function docs_md_prefer_original_hrefs( $blocks, $original, $relative, $section = null ) {
 	$original_hrefs = array();
 	if ( preg_match_all( '/\[[^\]]*\]\(([^)]+)\)/', (string) $original, $matches ) ) {
 		foreach ( $matches[1] as $href ) {
@@ -712,8 +908,8 @@ function docs_md_prefer_original_hrefs( $blocks, $original, $relative ) {
 
 	return docs_md_rewrite_urls(
 		$blocks,
-		static function ( $url ) use ( $original_hrefs, $relative ) {
-			$target = docs_md_link_target_key( $url, $relative );
+		static function ( $url ) use ( $original_hrefs, $relative, $section ) {
+			$target = docs_md_link_target_key( $url, $relative, $section );
 			return ( $target && isset( $original_hrefs[ $target ] ) ) ? $original_hrefs[ $target ] : $url;
 		}
 	);
@@ -726,27 +922,90 @@ function docs_md_prefer_original_hrefs( $blocks, $original, $relative ) {
  * @param string $relative Current Markdown path.
  * @return string Empty when the link is not an internal docs file.
  */
-function docs_md_link_target_key( $url, $relative ) {
+function docs_md_link_target_key( $url, $relative, $section = null ) {
 	$url = docs_md_unmangle_relative_url( $url );
 	if ( docs_md_is_external_url( $url ) ) {
 		return '';
 	}
+	$section  = is_array( $section ) ? $section : docs_md_default_url_section();
 	$suffix   = docs_md_url_suffix( $url );
-	$resolved = docs_md_resolve_relative_path( $relative, $url );
-	$target   = docs_md_find_markdown_target( $resolved );
-	return $target ? $target . $suffix : '';
+	$resolved = docs_md_resolve_relative_path( $relative, $url, $section );
+	$target   = docs_md_find_markdown_target( $resolved, $section );
+	return $target ? docs_md_public_path( $target['section'], $target['relative'] ) . $suffix : '';
 }
 
-function docs_md_find_markdown_target( $path ) {
+/**
+ * Find a Markdown file for a path or permalink.
+ *
+ * @param string                    $path    Path from a link or permalink.
+ * @param array<string,string>|null $section Preferred section.
+ * @return array{section:array<string,string>,relative:string}|null
+ */
+function docs_md_find_markdown_target( $path, $section = null ) {
 	$path = rawurldecode( trim( (string) $path, '/' ) );
-	$content_prefix = trim( docs_md_site_config_value( 'contentDir' ), '/' ) . '/';
-	if ( str_starts_with( $path, $content_prefix ) ) {
-		$path = substr( $path, strlen( $content_prefix ) );
-	} elseif ( str_starts_with( $path, 'docs/' ) ) {
-		$path = substr( $path, strlen( 'docs/' ) );
+	$preferred = is_array( $section ) ? $section : docs_md_default_url_section();
+
+	if ( ! docs_md_has_explicit_sections() ) {
+		$relative = docs_md_find_markdown_in_root( docs_md_section_root( $preferred ), $path, true );
+		return $relative ? array(
+			'section'  => $preferred,
+			'relative' => $relative,
+		) : null;
 	}
-	if ( '' === $path || 'docs' === $path ) {
-		return is_readable( DOCS_ROOT . '/index.md' ) ? 'index.md' : '';
+
+	foreach ( docs_md_site_sections() as $candidate_section ) {
+		$url_path = docs_md_section_url_path( $candidate_section );
+		$local    = $path;
+		if ( '' !== $url_path ) {
+			if ( $path === $url_path ) {
+				$local = '';
+			} elseif ( str_starts_with( $path, $url_path . '/' ) ) {
+				$local = substr( $path, strlen( $url_path ) + 1 );
+			} else {
+				continue;
+			}
+		} elseif ( '/' !== $candidate_section['path'] ) {
+			continue;
+		}
+		$relative = docs_md_find_markdown_in_root( docs_md_section_root( $candidate_section ), $local, false );
+		if ( $relative ) {
+			return array(
+				'section'  => $candidate_section,
+				'relative' => $relative,
+			);
+		}
+	}
+
+	$relative = docs_md_find_markdown_in_root( docs_md_section_root( $preferred ), $path, false );
+	if ( $relative ) {
+		return array(
+			'section'  => $preferred,
+			'relative' => $relative,
+		);
+	}
+	return null;
+}
+
+/**
+ * Resolve a Markdown path inside one content root.
+ *
+ * @param string $root         Section root.
+ * @param string $path         Candidate path.
+ * @param bool   $legacy_docs  Strip the historical docs/ prefix.
+ * @return string Relative Markdown path, or empty.
+ */
+function docs_md_find_markdown_in_root( $root, $path, $legacy_docs ) {
+	$path = rawurldecode( trim( (string) $path, '/' ) );
+	if ( $legacy_docs ) {
+		$content_prefix = trim( docs_md_site_config_value( 'contentDir' ), '/' ) . '/';
+		if ( str_starts_with( $path, $content_prefix ) ) {
+			$path = substr( $path, strlen( $content_prefix ) );
+		} elseif ( str_starts_with( $path, 'docs/' ) ) {
+			$path = substr( $path, strlen( 'docs/' ) );
+		}
+	}
+	if ( '' === $path || ( $legacy_docs && 'docs' === $path ) ) {
+		return is_readable( $root . '/index.md' ) ? 'index.md' : '';
 	}
 
 	$candidates = array( $path );
@@ -763,22 +1022,24 @@ function docs_md_find_markdown_target( $path ) {
 
 	foreach ( $candidates as $candidate ) {
 		$candidate = ltrim( str_replace( '\\', '/', $candidate ), '/' );
-		if ( '' !== $candidate && is_readable( DOCS_ROOT . '/' . $candidate ) && str_ends_with( strtolower( $candidate ), '.md' ) ) {
+		if ( '' !== $candidate && is_readable( $root . '/' . $candidate ) && str_ends_with( strtolower( $candidate ), '.md' ) ) {
 			return $candidate;
 		}
 	}
 	return '';
 }
 
-function docs_md_resolve_relative_path( $from_file, $url ) {
+function docs_md_resolve_relative_path( $from_file, $url, $section = null ) {
 	$url = preg_replace( '/[?#].*$/', '', $url );
 	if ( str_starts_with( $url, '/' ) ) {
 		$path = ltrim( $url, '/' );
-		$prefix = trim( docs_md_site_config_value( 'contentDir' ), '/' ) . '/';
-		if ( str_starts_with( $path, $prefix ) ) {
-			$path = substr( $path, strlen( $prefix ) );
-		} elseif ( str_starts_with( $path, 'docs/' ) ) {
-			$path = substr( $path, strlen( 'docs/' ) );
+		if ( ! docs_md_has_explicit_sections() ) {
+			$prefix = trim( docs_md_site_config_value( 'contentDir' ), '/' ) . '/';
+			if ( str_starts_with( $path, $prefix ) ) {
+				$path = substr( $path, strlen( $prefix ) );
+			} elseif ( str_starts_with( $path, 'docs/' ) ) {
+				$path = substr( $path, strlen( 'docs/' ) );
+			}
 		}
 		return $path;
 	}
@@ -878,7 +1139,8 @@ function docs_md_new_relative_path( $post ) {
 
 	$relative = ( '' !== $dir ? $dir . '/' : '' ) . $slug . '.md';
 	$counter  = 2;
-	while ( is_readable( DOCS_ROOT . '/' . $relative ) ) {
+	$root     = docs_md_page_root( $post->ID );
+	while ( is_readable( $root . '/' . $relative ) ) {
 		$relative = ( '' !== $dir ? $dir . '/' : '' ) . $slug . '-' . $counter . '.md';
 		++$counter;
 	}
@@ -928,7 +1190,8 @@ function docs_md_store_uploaded_asset( $attachment_id ) {
 		return;
 	}
 
-	$target_dir = DOCS_ROOT . '/assets';
+	$docs_section = docs_md_section_by_type( 'docs' );
+	$target_dir   = ( $docs_section ? docs_md_section_root( $docs_section ) : DOCS_ROOT ) . '/assets';
 	wp_mkdir_p( $target_dir );
 	$basename = sanitize_file_name( wp_basename( $file ) );
 	$target   = $target_dir . '/' . $basename;
@@ -976,8 +1239,10 @@ function docs_md_uploaded_asset_relative_path( $url, $path ) {
 		return '';
 	}
 	$basename = wp_basename( $path );
-	if ( is_readable( DOCS_ROOT . '/assets/' . $basename ) ) {
-		return 'assets/' . $basename;
+	foreach ( docs_md_site_sections() as $section ) {
+		if ( is_readable( docs_md_section_root( $section ) . '/assets/' . $basename ) ) {
+			return 'assets/' . $basename;
+		}
 	}
 	return '';
 }
@@ -988,5 +1253,8 @@ function docs_md_uploaded_asset_relative_path( $url, $path ) {
 function docs_md_page_markdown_path( $post_id = 0 ) {
 	$post_id = $post_id ? $post_id : get_the_ID();
 	$path    = get_post_meta( $post_id, DOCS_MD_PATH_META, true );
-	return $path ? $path : '';
+	if ( ! $path ) {
+		return '';
+	}
+	return docs_md_public_path( docs_md_page_section( $post_id ), $path );
 }

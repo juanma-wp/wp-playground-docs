@@ -1,0 +1,54 @@
+<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+
+<!-- wp:html -->
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="kicker hero-kicker"><strong>Fictional WordPress plugin</strong><span>· GPL-2.0-or-later</span></p>
+      <h1 id="hero-title">Short-lived keys for apps outside WordPress.</h1>
+      <p class="lead">Northline Key is sample content. It pretends to issue a brief access key and keep a longer refresh key in a cookie the page script cannot read.</p>
+      <p class="passkey-pill"><a href="#email-otp"><span class="badge">Sample</span> Email code sign-in, alongside passkeys <span aria-hidden="true">→</span></a></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/docs/quick-start/">Quick start</a>
+        <a class="btn" href="/docs/agents/">Use with an AI agent</a>
+        <a class="btn" href="/docs/">Read the docs</a>
+      </div>
+      <p class="fine">This static template does not run an API. <a href="/docs/try/">Try the local sample</a>.</p>
+      <ul class="chips" aria-label="Works with">
+        <li>Headless sites</li>
+        <li>Single-page apps</li>
+        <li>Mobile apps</li>
+      </ul>
+    </div>
+    <figure class="term" style="margin:0" aria-label="Example login request and response">
+      <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="title">POST /wp-json/northline/v1/token</span></div>
+<pre><span class="c"># request</span>
+<span class="m">POST</span> /wp-json/northline/v1/token
+Content-Type: application/json
+
+{ <span class="s">"username"</span>: <span class="s">"sample-user"</span>, <span class="s">"password"</span>: <span class="s">"…"</span> }</pre>
+<pre><span class="c"># response</span>
+<span class="k">200 OK</span>
+<span class="hl">Set-Cookie: [redacted] HttpOnly</span>
+<span class="note">↑ the refresh key. JavaScript can't read it.</span>
+{
+  <span class="s">"success"</span>: true,
+  <span class="s">"data"</span>: {
+    <span class="hl"><span class="s">"access_token"</span>: <span class="s">"sample…"</span>,</span>
+    <span class="s">"token_type"</span>: <span class="s">"Bearer"</span>,
+    <span class="s">"expires_in"</span>: 3600
+  },
+  <span class="s">"message"</span>: <span class="s">"Authentication successful"</span>
+}</pre>
+    </figure>
+  </div>
+</section>
+<section class="band" id="email-otp"><div class="wrap"><p class="eyebrow">Email codes</p><h2 id="otp-title">Sign in with a code sent by email.</h2><p>A made-up user asks for a short code, then exchanges that code for the same keys as a password login. This template does not send mail.</p></div></section>
+<section class="band" id="passkeys"><div class="wrap"><p class="eyebrow">Passkeys</p><h2 id="passkeys-title">Sign in with a passkey, not a password.</h2><p>A signed-in sample user can register a passkey. The next visit can use that passkey. No real WebAuthn ceremony runs on this static page.</p></div></section>
+<section class="band" id="faq"><div class="wrap"><h2 id="faq-title">Questions</h2><details class="faq"><summary>Who is the sample for?</summary><p>Front ends that are not WordPress itself.</p></details><details class="faq"><summary>Does this template run the API?</summary><p>No. The published pages are static HTML.</p></details></div></section>
+<section class="band" id="cta"><div class="wrap"><h2 id="cta-title">Add key login to a sample REST API.</h2><p><a class="btn btn-primary" href="/docs/quick-start/">Open the quick start</a></p></div></section>
+</main>
+<!-- /wp:html -->
+
+<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->

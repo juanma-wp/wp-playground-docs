@@ -1,0 +1,477 @@
+/*
+Theme Name: Northline Key
+Theme URI: https://github.com/juanma-wp/wp-playground-docs
+Description: Project-site template theme. Visual design copied from the owner-provided jwt-auth-pro.juanma.codes stylesheets. Page text is fictional.
+Requires at least: 6.5
+Tested up to: 6.8
+Requires PHP: 7.4
+Version: 0.1.0
+License: GNU General Public License v2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: northline-key
+*/
+
+/* JuanMa JWT Auth Pro landing. Brand: slate #29476C on cream #FEFDF0,
+   JetBrains Mono for the name and headings, Space Grotesk for text. */
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono.woff2") format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/SpaceGrotesk.woff2") format("woff2");font-weight:300 700;font-display:swap}
+
+/* Light theme (default). :root also holds the light tokens. */
+:root{
+  color-scheme:light;
+  --ink:#29476C;        /* brand slate */
+  --ink-deep:#1E3552;   /* darker slate for hover / small text on tints */
+  --paper:#FEFDF0;      /* brand cream */
+  --paper-2:#F5F3DF;    /* slightly deeper cream for bands */
+  --muted:#4A6382;      /* secondary text, 5.9:1 on paper */
+  --rule:rgba(41,71,108,.2);
+  --code-dim:#B7C9DF;   /* comments on slate */
+  --code-soft:#D9E4F1;  /* strings on slate */
+  --surface:#29476C;    /* brand slate used as a fill: code blocks, primary buttons, CTA band */
+  --on-surface:#FEFDF0; /* cream text/lines on slate fills (stays cream in the dark theme) */
+  --surface-hover:#1E3552;
+  --header-bg:rgba(254,253,240,.92);
+  --hard-shadow:rgba(41,71,108,.16);   /* offset "print" shadow on code blocks and cards */
+  --panel-shadow:rgba(41,71,108,.14);  /* mobile menu panel */
+  --code-tint:rgba(41,71,108,.09);     /* inline code background */
+  --row-tint:rgba(41,71,108,.035);     /* "coming soon" table rows */
+  --marker:#29476C;      /* small hexagon bullets */
+  --surface-edge:transparent; /* outline for slate surfaces (dark theme only) */
+  --surface-edge-w:0px;
+  --on-surface-line:rgba(254,253,240,.2);
+  --on-surface-border:rgba(254,253,240,.55);
+  --on-surface-dash:rgba(254,253,240,.3);
+  --on-surface-hl:rgba(254,253,240,.16);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  --wrap:1120px;
+}
+
+/* Dark theme. Same brand colours (navy/slate + cream), applied when the visitor
+   picked "dark" with the header toggle, or when the system prefers dark and the
+   visitor hasn't picked a theme. color-scheme tells the browser the page is
+   already dark, so forced-dark modes don't invert it a second time. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#FEFDF0;        /* text and strong lines: brand cream */
+  --ink-deep:#FFFFFF;   /* link hover */
+  --paper:#0F1C2E;      /* page background: deep navy */
+  --paper-2:#16283F;    /* bands and "next" callouts */
+  --muted:#A9BED6;      /* secondary text, 7.8:1 on the page background */
+  --rule:rgba(254,253,240,.18);
+  --surface:#29476C;    /* brand slate kept for code blocks, primary buttons, CTA band */
+  --on-surface:#FEFDF0;
+  --surface-hover:#1E3552;
+  --header-bg:rgba(15,28,46,.92);
+  --hard-shadow:rgba(126,156,192,.32);
+  --panel-shadow:rgba(0,0,0,.5);
+  --code-tint:rgba(254,253,240,.1);
+  --row-tint:rgba(254,253,240,.05);
+  --surface-edge:#7E9CC0; /* outline for slate surfaces, 3.4:1 on the page background */
+  --surface-edge-w:1px;
+  --marker:#7E9CC0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+  color-scheme:dark;
+  --ink:#FEFDF0;        /* text and strong lines: brand cream */
+  --ink-deep:#FFFFFF;   /* link hover */
+  --paper:#0F1C2E;      /* page background: deep navy */
+  --paper-2:#16283F;    /* bands and "next" callouts */
+  --muted:#A9BED6;      /* secondary text, 7.8:1 on the page background */
+  --rule:rgba(254,253,240,.18);
+  --surface:#29476C;    /* brand slate kept for code blocks, primary buttons, CTA band */
+  --on-surface:#FEFDF0;
+  --surface-hover:#1E3552;
+  --header-bg:rgba(15,28,46,.92);
+  --hard-shadow:rgba(126,156,192,.32);
+  --panel-shadow:rgba(0,0,0,.5);
+  --code-tint:rgba(254,253,240,.1);
+  --row-tint:rgba(254,253,240,.05);
+  --surface-edge:#7E9CC0; /* outline for slate surfaces, 3.4:1 on the page background */
+  --surface-edge-w:1px;
+  --marker:#7E9CC0;
+  }
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:1.0625rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%}
+a{color:var(--ink);text-decoration-thickness:.08em;text-underline-offset:.2em}
+a:hover{color:var(--ink-deep)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+code,kbd,pre{font-family:var(--mono)}
+.wrap{width:min(100% - 2.5rem,var(--wrap));margin-inline:auto}
+.skip{position:absolute;left:-999px;top:0;background:var(--surface);color:var(--on-surface);padding:.6rem 1rem;z-index:100}
+.skip:focus{left:1rem;top:1rem}
+
+
+h1,h2,h3{font-family:var(--mono);font-weight:700;line-height:1.12;letter-spacing:-.03em;margin:0}
+h1{font-size:clamp(2rem,4.6vw,3.2rem)}
+h2{font-size:clamp(1.6rem,3.4vw,2.35rem)}
+h3{font-size:1.15rem;letter-spacing:-.02em}
+h1 em,h2 em{font-style:normal;font-weight:800}
+p{margin:0 0 1rem}
+.kicker{font-family:var(--mono);font-size:.82rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem}
+.hero-copy .hero-kicker{display:inline-flex;align-items:center;gap:.45rem;max-width:100%;padding:0;background:none;color:var(--ink);border:0;border-radius:0;font-size:.82rem;font-weight:400;letter-spacing:0;text-transform:none}
+.hero-copy .hero-kicker strong{display:inline-block;padding:.18rem .42rem;background:var(--paper-2);color:var(--ink);border-radius:3px;font-size:inherit;font-weight:700}
+.hero-copy .hero-kicker span{font-size:.76rem;font-weight:400;color:var(--muted);opacity:1}
+.lead{font-size:clamp(1.1rem,1.9vw,1.3rem);color:var(--ink);max-width:36rem}
+.fine{font-size:.9rem;color:var(--muted)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-weight:600;font-size:.95rem;text-decoration:none;padding:.8rem 1.25rem;border:2px solid var(--ink);color:var(--ink);background:transparent;border-radius:4px;transition:background .15s,color .15s,transform .15s}
+.btn:hover{background:var(--surface);color:var(--on-surface)}
+.btn-primary{background:var(--surface);color:var(--on-surface)}
+.btn-primary:hover{background:var(--surface-hover);border-color:var(--surface-hover);color:var(--on-surface)}
+.btn-small{padding:.5rem .9rem;font-size:.85rem}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.75rem 0 1.25rem}
+
+/* header */
+.site-header{position:sticky;top:0;z-index:50;background:var(--header-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:4rem}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;font-family:var(--mono);font-weight:600;font-size:1.05rem;letter-spacing:-.03em;white-space:nowrap}
+.brand img{width:2.1rem;height:auto;display:block}
+.brand b{font-weight:800}
+.site-nav ul{display:flex;align-items:center;gap:1.5rem;list-style:none;margin:0;padding:0}
+.site-nav a:not(.btn){text-decoration:none;font-size:.95rem;font-weight:500}
+.site-nav a:not(.btn):hover{text-decoration:underline}
+.nav-search{display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap;text-decoration:none}
+.nav-search:hover{text-decoration:underline}
+.nav-search svg{width:1em;height:1em;flex:0 0 auto}
+
+/* hero */
+.hero{padding:clamp(2.5rem,7vw,5.5rem) 0 clamp(2.5rem,6vw,4.5rem);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--rule) 1px,transparent 1.4px);background-size:22px 22px;mask-image:linear-gradient(to bottom right,transparent 30%,#000 100%);-webkit-mask-image:linear-gradient(to bottom right,transparent 30%,#000 100%);opacity:.7;pointer-events:none}
+.hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(2rem,5vw,4rem);align-items:center}
+.hero-copy h1{margin-bottom:1.25rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:0;list-style:none}
+.chips li{font-family:var(--mono);font-size:.78rem;font-weight:500;border:1.5px solid var(--ink);border-radius:999px;padding:.2rem .7rem}
+
+/* terminal */
+.term{background:var(--surface);color:var(--on-surface);border-radius:10px;box-shadow:0 0 0 var(--surface-edge-w) var(--surface-edge),8px 8px 0 var(--hard-shadow);overflow:hidden;min-width:0}
+.term-bar{display:flex;align-items:center;gap:.6rem;padding:.65rem 1rem;border-bottom:1px solid var(--on-surface-line);font-family:var(--mono);font-size:.78rem;color:var(--code-dim)}
+.term-bar .dots{display:flex;gap:.3rem}
+.term-bar .dots i{width:.6rem;height:.6rem;border-radius:50%;border:1.5px solid var(--code-dim);display:block}
+.term-bar .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{font-family:var(--mono);font-size:.72rem;font-weight:600;color:var(--on-surface);background:transparent;border:1.5px solid var(--on-surface-border);border-radius:4px;padding:.15rem .55rem;cursor:pointer}
+.copy:hover{background:var(--paper);color:var(--surface)}
+.term pre{margin:0;padding:1rem 1.1rem 1.15rem;font-size:.83rem;line-height:1.65;overflow-x:auto;color:var(--on-surface);tab-size:2}
+.term pre + pre{border-top:1px dashed var(--on-surface-dash)}
+.term .m{font-weight:800}
+.term .s{color:var(--code-soft)}
+.term .c{color:var(--code-dim)}
+.term .k{font-weight:700}
+.term .note{white-space:normal;display:block;color:var(--code-dim);font-size:.76rem;line-height:1.4;padding:.1rem 0 .35rem}
+.term .hl{background:var(--on-surface-hl);box-shadow:0 0 0 .2rem var(--on-surface-hl);border-radius:3px}
+
+/* sections */
+section{padding:clamp(3rem,7vw,5.5rem) 0}
+.band{background:var(--paper-2);border-block:1px solid var(--rule)}
+.sec-head{max-width:44rem;margin-bottom:2.5rem}
+.sec-head h2{margin-bottom:.9rem}
+.sec-head > p:not(.eyebrow){color:var(--muted);font-size:1.12rem;margin:0}
+.eyebrow{font-family:var(--mono);font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.8rem;display:flex;align-items:center;gap:.6rem}
+.eyebrow::before{content:"";width:.8rem;height:.92rem;background:var(--marker);clip-path:var(--hex);display:block}
+
+/* lifetime bar */
+.life{margin:0 0 3rem;padding:1.5rem;border:2px solid var(--ink);border-radius:8px;background:var(--paper)}
+.life-row{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:1rem;align-items:center}
+.life-row + .life-row{margin-top:1.1rem}
+.life-label{font-family:var(--mono);font-size:.82rem;font-weight:700;line-height:1.3}
+.life-label small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
+.bar{height:2.2rem;border-radius:4px;border:2px solid var(--ink);position:relative}
+.bar-refresh{background:var(--surface)}
+.bar-access{background:repeating-linear-gradient(90deg,var(--surface) 0 1.1rem,transparent 1.1rem 1.5rem);border:0;height:1.4rem;border-radius:2px}
+.bar-label{position:absolute;inset:0;display:flex;align-items:center;padding:0 .8rem;font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--on-surface);white-space:nowrap;overflow:hidden}
+.life-caption{margin:1.1rem 0 0;font-size:.88rem;color:var(--muted)}
+
+/* flow steps */
+.steps{list-style:none;margin:0;padding:0;counter-reset:step;position:relative}
+.step{display:grid;grid-template-columns:3.6rem minmax(0,.9fr) minmax(0,1.1fr);gap:1.5rem;padding-bottom:3rem;position:relative}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;left:1.8rem;top:3.4rem;bottom:.3rem;border-left:2px dashed var(--ink);opacity:.4}
+.step:last-child::before{display:none}
+.step-n{width:3.1rem;height:3.5rem;background:var(--surface);color:var(--on-surface);clip-path:var(--hex);display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:1.15rem}
+.step h3{margin:.2rem 0 .6rem;font-size:1.3rem}
+.step p{color:var(--ink);margin-bottom:.6rem}
+.step .tag{display:inline-block;font-family:var(--mono);font-size:.78rem;font-weight:600;border:1.5px solid var(--ink);border-radius:4px;padding:.05rem .45rem;margin-right:.3rem;background:var(--paper)}
+.step .term pre{font-size:.8rem}
+
+/* two tokens */
+.cards2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}
+.tcard{border:2px solid var(--ink);border-radius:8px;padding:1.6rem;background:var(--paper)}
+.tcard.solid{background:var(--surface);color:var(--on-surface)}
+.tcard .eyebrow{color:inherit;opacity:.85}
+.tcard.solid .eyebrow::before{background:var(--on-surface)}
+.tcard h3{font-size:1.5rem;margin-bottom:1rem}
+.tcard dl{margin:0;display:grid;gap:.9rem}
+.tcard dt{font-family:var(--mono);font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.tcard dd{margin:.15rem 0 0}
+.tcard code{font-size:.88em;font-weight:600}
+
+/* quick start */
+.qs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(1.5rem,4vw,3rem);align-items:start}
+.qs ol{list-style:none;margin:0 0 1.5rem;padding:0;counter-reset:q}
+.qs li{counter-increment:q;position:relative;padding-left:3rem;margin-bottom:1.3rem}
+.qs li::before{content:counter(q);position:absolute;left:0;top:0;width:2.1rem;height:2.4rem;background:var(--surface);color:var(--on-surface);clip-path:var(--hex);display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:.9rem;line-height:2.4rem;text-align:center}
+.qs li strong{font-family:var(--mono);letter-spacing:-.02em}
+.qs code,.faq code,.tbl code,.feat code{font-size:.88em;background:var(--code-tint);padding:.08em .35em;border-radius:3px}
+.stack{display:grid;gap:1.25rem;min-width:0}
+
+/* endpoints table */
+.tbl-wrap{overflow-x:auto;border:2px solid var(--ink);border-radius:8px;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:.98rem}
+.tbl th,.tbl td{text-align:left;padding:.85rem 1.1rem;vertical-align:top}
+.tbl thead th{background:var(--surface);color:var(--on-surface);font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+.tbl tbody tr + tr td{border-top:1px solid var(--rule)}
+.tbl td:first-child{white-space:nowrap}
+.verb{font-family:var(--mono);font-size:.75rem;font-weight:800;border:1.5px solid var(--ink);border-radius:3px;padding:.05rem .4rem;margin-right:.5rem;display:inline-block;min-width:3.4rem;text-align:center}
+.verb.post{background:var(--surface);color:var(--on-surface)}
+.tbl .path{font-family:var(--mono);font-size:.88rem;font-weight:600;background:none;padding:0}
+.note-box{margin-top:1.25rem;font-size:.95rem;color:var(--muted)}
+
+/* features */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+.feat article{border:2px solid var(--ink);border-radius:8px;padding:1.4rem;background:var(--paper)}
+.feat .ico{width:2.6rem;height:2.9rem;background:var(--surface);clip-path:var(--hex);display:grid;place-items:center;margin-bottom:1rem}
+.feat .ico svg{width:1.25rem;height:1.25rem;stroke:var(--on-surface);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat h3{margin-bottom:.5rem}
+.feat p{margin:0;color:var(--ink)}
+
+/* good to know */
+.know{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin-top:2.5rem}
+.know div{border-left:4px solid var(--ink);padding:.2rem 0 .2rem 1rem}
+.know h3{font-size:1rem;margin-bottom:.35rem}
+.know p{margin:0;font-size:.97rem}
+
+/* faq */
+.faq-grid{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:clamp(1.5rem,5vw,4rem);align-items:start}
+.faq-grid .sec-head{margin-bottom:0;position:sticky;top:6rem}
+.faq{max-width:none}
+.faq details{border-top:2px solid var(--ink)}
+.faq details:last-child{border-bottom:2px solid var(--ink)}
+.faq summary{cursor:pointer;list-style:none;padding:1.1rem 2.5rem 1.1rem 0;font-family:var(--mono);font-weight:700;font-size:1.02rem;letter-spacing:-.02em;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:.3rem;top:50%;transform:translateY(-50%);font-size:1.5rem;font-weight:500}
+.faq details[open] summary::after{content:"–"}
+.faq details > div{padding:0 0 1.2rem;max-width:42rem}
+.faq details p:last-child{margin-bottom:0}
+
+code{overflow-wrap:break-word}
+.feat code,.cta code,.know code,.note-box code{white-space:nowrap}
+.note-box code.wide{white-space:normal;overflow-wrap:anywhere}
+
+/* cta + footer */
+.cta{background:var(--surface);color:var(--on-surface);padding:clamp(3rem,7vw,5rem) 0}
+.cta .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(1.5rem,4vw,3rem);align-items:center}
+.cta img{width:clamp(5rem,12vw,8rem);height:auto;display:block}
+.cta h2{margin-bottom:.8rem}
+.cta p{color:var(--code-soft);max-width:38rem}
+.cta .btn{border-color:var(--on-surface);color:var(--on-surface)}
+.cta .btn:hover{background:var(--on-surface);color:var(--surface)}
+.cta .btn-primary{background:var(--on-surface);color:var(--surface)}
+.cta .btn-primary:hover{background:var(--code-soft);border-color:var(--code-soft);color:var(--surface)}
+.cta a:not(.btn){color:var(--on-surface)}
+footer{padding:2.25rem 0 3rem;font-size:.92rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:.75rem 2rem;justify-content:space-between}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem 1.4rem}
+
+
+/* badges */
+.badge{display:inline-block;font-family:var(--mono);font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:.1rem .55rem;vertical-align:middle;white-space:nowrap;background:var(--paper)}
+.eyebrow .badge{margin-left:.3rem}
+.verb.del{background:var(--paper);color:var(--ink)}
+tr.soon td{background:var(--row-tint)}
+
+/* sessions */
+.sessions-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
+.sessions-grid h2{margin-bottom:1rem}
+.sessions-lead{color:var(--muted);font-size:1.05rem}
+.ticks{list-style:none;margin:1.2rem 0 1.2rem;padding:0}
+.ticks li{position:relative;padding-left:2rem;margin-bottom:.9rem}
+.ticks li::before{content:"";position:absolute;left:0;top:.35rem;width:1rem;height:1.15rem;background:var(--marker);clip-path:var(--hex)}
+.ticks code{font-size:.82em;background:var(--code-tint);padding:.08em .3em;border-radius:3px;overflow-wrap:anywhere}
+.admin{margin:0;border:2px solid var(--ink);border-radius:10px;background:var(--paper);box-shadow:0 0 0 var(--surface-edge-w) var(--surface-edge),8px 8px 0 var(--hard-shadow);overflow:hidden;min-width:0}
+.admin-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem;align-items:center;padding:.7rem 1rem;border-bottom:2px solid var(--ink);font-family:var(--mono);font-size:.78rem;font-weight:600}
+.admin-bar .tabs{display:flex;gap:.35rem}
+.admin-bar .tabs i{font-style:normal;font-weight:500;border:1.5px solid var(--rule);border-radius:4px;padding:.05rem .45rem;color:var(--muted)}
+.admin-bar .tabs i.on{background:var(--surface);border-color:var(--surface);color:var(--on-surface)}
+.admin-body{padding:.6rem .8rem .9rem;overflow-x:auto}
+.admin table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.76rem}
+.admin th,.admin td{text-align:left;padding:.5rem .45rem;white-space:nowrap;border-bottom:1px solid var(--rule)}
+.admin th{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.cb{display:inline-block;width:.8rem;height:.8rem;border:1.5px solid var(--ink);border-radius:2px;vertical-align:middle}
+.cb.on{background:var(--surface);box-shadow:inset 0 0 0 2px var(--on-surface)}
+.lnk{text-decoration:underline;text-underline-offset:.15em}
+.admin-actions{display:flex;gap:.5rem;margin-top:.8rem;font-family:var(--mono);font-size:.74rem}
+.admin-actions .sel{border:1.5px solid var(--ink);border-radius:4px;padding:.15rem .55rem}
+.admin-actions .apply{background:var(--surface);color:var(--on-surface);border-radius:4px;padding:.15rem .7rem;font-weight:700}
+.admin figcaption{font-size:.75rem;color:var(--muted);padding:0 1rem .7rem}
+
+/* responsive */
+@media (max-width:980px){
+  .hero-grid,.qs,.faq-grid,.sessions-grid{grid-template-columns:minmax(0,1fr)}
+  .faq-grid .sec-head{position:static;margin-bottom:1.5rem}
+  .step{grid-template-columns:3.6rem minmax(0,1fr)}
+  .step .term{grid-column:2}
+  .feat,.know{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:700px){
+  .admin th:nth-child(3),.admin td:nth-child(3),.admin th:nth-child(4),.admin td:nth-child(4){display:none}
+  .tbl td:first-child{white-space:normal}
+  .tbl td:first-child .verb{margin:0 0 .35rem;display:inline-block}
+  .tbl td:first-child .path{display:block}
+  .eyebrow{flex-wrap:wrap}
+  .step .term{grid-column:1/-1}
+  .step .term pre,.stack .term pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  .bar-refresh{height:auto;min-height:2.2rem}
+  .bar-label{position:static;white-space:normal;padding:.5rem .7rem;line-height:1.3}
+  .term pre{font-size:.72rem}
+  .brand span{font-size:.95rem}
+  .cards2,.feat,.know{grid-template-columns:minmax(0,1fr)}
+  .life-row{grid-template-columns:minmax(0,1fr);gap:.4rem}
+  .cta .wrap{grid-template-columns:minmax(0,1fr)}
+  .term pre{font-size:.76rem}
+  .tbl th,.tbl td{padding:.7rem .8rem}
+  .step{grid-template-columns:2.6rem minmax(0,1fr);gap:1rem}
+  .step::before{left:1.3rem}
+  .step-n{width:2.4rem;height:2.7rem;font-size:1rem}
+}
+@media (max-width:400px){
+  .brand span{font-size:.82rem}
+  .btn-small{padding:.45rem .6rem;font-size:.78rem}
+}
+
+/* Guides section on the landing (mirrors blog .post-card) */
+.guide-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+.guide-card{border:2px solid var(--ink);border-radius:8px;padding:1.5rem 1.6rem;background:var(--paper);display:flex;flex-direction:column;text-decoration:none;transition:box-shadow .15s,transform .15s}
+.guide-card:hover{box-shadow:6px 6px 0 var(--hard-shadow);transform:translate(-2px,-2px);color:var(--ink)}
+.guide-card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.guide-card h3{font-size:1.35rem;margin:.2rem 0 .6rem}
+.guide-card p:not(.eyebrow){margin:0 0 1rem;color:var(--ink)}
+.guide-card .more{font-family:var(--mono);font-size:.85rem;font-weight:700;margin-top:auto}
+.guides-all{margin:1.75rem 0 0;font-family:var(--mono);font-weight:700}
+.guide-feature{margin-top:1.25rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:center}
+.guide-feature p:not(.eyebrow){margin:0;max-width:70ch}
+@media (max-width:980px){.guide-feature{grid-template-columns:1fr;gap:.8rem}}
+@media (max-width:980px){.guide-cards{grid-template-columns:1fr}}
+
+/* Mobile / tablet menu.
+   A hamburger button opens a panel with every nav link. The button is only shown
+   when JavaScript runs (html.js is set by a small script in <head>); without
+   JavaScript the links are listed on a second row under the brand instead.
+   Breakpoint 960px: below it the full inline nav no longer fits on one line
+   (labels wrap from ~950px, and between 701px and ~755px the row overflowed).
+   "Get the plugin" stays in the bar wherever it fits next to the brand and the
+   button (>= 481px). On phones it moves to the bottom of the panel, as a copy
+   (.nav-cta-item) so the bar keeps a single row. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Desktop: the nav is pushed right and the button gets 8px extra, which puts
+   "Get the plugin" exactly where it was when it was the last item of the list. */
+.site-nav{margin-left:auto}
+.header-cta{flex:none;white-space:nowrap;margin-left:.5rem}
+.nav-cta-item{display:none}
+.nav-toggle{display:none;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:2px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer;transition:background .15s,color .15s}
+.nav-toggle:hover{background:var(--surface);color:var(--on-surface)}
+.nav-toggle svg{display:block}
+.nav-toggle .icon-close{display:none}
+.nav-toggle[aria-expanded="true"] .icon-menu{display:none}
+.nav-toggle[aria-expanded="true"] .icon-close{display:block}
+.nav-toggle[aria-expanded="true"]{background:var(--surface);color:var(--on-surface)}
+
+@media (max-width:960px){
+  /* no JavaScript: links on a second row, all visible and wrapping */
+  .header-row{flex-wrap:wrap;row-gap:.5rem;padding-block:.6rem}
+  .site-nav{order:1;flex:1 0 100%;margin-left:0;padding-top:.35rem;border-top:1px solid var(--rule)}
+  .site-nav ul{flex-wrap:wrap;gap:.1rem 1.25rem}
+  .site-nav li a{display:inline-flex;align-items:center;min-height:2.75rem}
+  .site-nav .btn-small{min-height:0}
+
+  /* with JavaScript: [brand] .... [Get the plugin] [menu button] */
+  .js .nav-toggle{display:inline-flex}
+  .js .header-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand cta toggle";align-items:center;column-gap:.5rem;row-gap:0;padding-block:0}
+  .js .brand{grid-area:brand;justify-self:start}
+  .js .header-cta{grid-area:cta;margin-left:0}
+  .js .nav-toggle{grid-area:toggle}
+  .js .site-nav{display:none;position:absolute;top:100%;left:0;right:0;margin-left:0;padding:0;border-top:0;border-bottom:2px solid var(--ink);background:var(--paper);box-shadow:0 10px 24px var(--panel-shadow);max-height:calc(100vh - 4.5rem);max-height:calc(100dvh - 4.5rem);overflow-y:auto}
+  .js .site-nav.is-open{display:block}
+  .js .site-nav ul{flex-direction:column;align-items:stretch;gap:0;width:min(100% - 2.5rem,var(--wrap));margin-inline:auto;padding:.35rem 0 .6rem}
+  .js .site-nav li a:not(.btn){display:flex;width:100%;padding:.35rem 0;font-size:1.05rem;border-bottom:1px solid var(--rule)}
+  .js .site-nav li:last-child a:not(.btn){border-bottom:0}
+}
+@media (max-width:480px){
+  /* phones: [brand] .... [menu button]; "Get the plugin" is the last item of the panel */
+  .js .header-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand toggle"}
+  .js .header-cta{display:none}
+  .js .nav-search-item{padding-top:.75rem}
+  .js .nav-search-item .btn{display:flex;justify-content:center;width:100%}
+  .js .nav-cta-item{display:block;padding-top:1rem}
+  .js .nav-cta-item .btn{display:flex;justify-content:center;width:100%}
+}
+
+/* Dark theme only (via --surface-edge-w): thin outline so slate surfaces separate from the navy page. */
+.cta,.tcard.solid,.callout.key{box-shadow:0 0 0 var(--surface-edge-w) var(--surface-edge)}
+
+/* Header theme toggle (light/dark). Same square outlined button as the menu button.
+   Hidden without JavaScript, because switching themes needs it. The icon shows the
+   theme a click will switch to: a moon in the light theme, a sun in the dark theme. */
+.theme-toggle{display:none;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:2px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer;transition:background .15s,color .15s}
+.js .theme-toggle{display:inline-flex}
+.theme-toggle:hover{background:var(--surface);color:var(--on-surface)}
+.theme-toggle svg{display:block}
+.theme-toggle .icon-sun{display:none}
+:root[data-theme="dark"] .theme-toggle .icon-moon{display:none}
+:root[data-theme="dark"] .theme-toggle .icon-sun{display:block}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon{display:none}
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun{display:block}
+}
+/* Desktop: the toggle comes before the nav in the HTML (so Tab reaches it before the
+   menu button on small screens), so flex order moves it after the nav links. The nav
+   is pushed right and the button gets 8px extra, as before. */
+@media (min-width:961px){
+  .theme-toggle{order:1;margin-left:1.5rem}
+  .header-cta{order:2}
+}
+
+/* Header logo follows the chosen theme (the two files are the light and dark variants). */
+.brand .logo-on-dark{display:none}
+:root[data-theme="dark"] .brand .logo-on-light{display:none}
+:root[data-theme="dark"] .brand .logo-on-dark{display:block}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .brand .logo-on-light{display:none}
+  :root:not([data-theme="light"]) .brand .logo-on-dark{display:block}
+}
+
+/* Compact header (<= 960px, with JavaScript): [brand] .... [Get the plugin] [theme] [menu] */
+@media (max-width:960px){
+  .js .header-row{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"brand cta theme toggle"}
+  .js .theme-toggle{grid-area:theme;margin-left:0}
+}
+@media (max-width:480px){
+  /* phones: [brand] .... [theme] [menu]; "Get the plugin" is the last item of the panel */
+  .js .header-row{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand theme toggle"}
+}
+
+/* "Reference" links from the landing page and the articles into /docs */
+.doc-link{font-family:var(--mono);font-size:.85rem;font-weight:600;margin:.6rem 0 0}
+.doc-link a{text-underline-offset:3px}
+.tbl .path a{color:inherit;text-underline-offset:3px}
+
+/* passkeys (proposal) */
+.passkey-pill{margin:-.4rem 0 1.4rem}
+.passkey-pill a{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.85rem;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:.1rem}
+.passkey-pill a:hover{color:var(--ink-deep)}
+.passkeys-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.passkey-actions{margin-bottom:0}
+.passkey-shot img{display:block;width:100%;height:auto}
+.passkey-shot figcaption{padding:.6rem 1rem .7rem;border-top:2px solid var(--ink)}
+.guide-feature + .guide-feature{margin-top:1.25rem}
+@media (max-width:980px){.passkeys-grid{grid-template-columns:minmax(0,1fr)}}
+.otp-card p:not(.eyebrow){margin:0 0 .9rem}
+.otp-card .doc-link a{color:inherit}
+.otp-card code{overflow-wrap:anywhere;white-space:normal}
