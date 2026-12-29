@@ -301,6 +301,12 @@ class MarkdownProducer implements DataFormatProducer {
 				return '' === $url ? '' : $url . "\n\n";
 
 			case 'core/html':
+				if ( function_exists( 'docs_md_directive_block_to_markdown' ) ) {
+					$directive = docs_md_directive_block_to_markdown( $block );
+					if ( '' !== $directive ) {
+						return $directive . "\n\n";
+					}
+				}
 				return trim( $inner_html ) . "\n\n";
 
 			default:

@@ -1,0 +1,104 @@
+{
+    "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+    "landingPage": "/wp-admin/edit.php?post_type=page",
+    "login": true,
+    "preferredVersions": {
+        "wp": "latest",
+        "php": "8.3"
+    },
+    "steps": [
+        {
+            "step": "defineWpConfigConsts",
+            "consts": {
+                "DOCS_ROOT": "/site/blog",
+                "DOCS_SITE_CONFIG": "/docs-site.json",
+                "WP_DEBUG": true,
+                "WP_DEBUG_LOG": true,
+                "WP_DEBUG_DISPLAY": true,
+                "WP_DISABLE_FATAL_ERROR_HANDLER": true
+            }
+        },
+        {
+            "step": "unzip",
+            "zipFile": {
+                "resource": "url",
+                "url": "https://github.com/juanma-wp/wp-playground-docs/archive/refs/heads/main.zip"
+            },
+            "extractToPath": "/repo"
+        },
+        {
+            "step": "runPHP",
+            "code": "<?php $repo = \"/repo/wp-playground-docs-main\"; $copies = array (\n  0 => \n  array (\n    'from' => 'docs/templates/mini-blog/landing',\n    'to' => '/site/landing',\n  ),\n  1 => \n  array (\n    'from' => 'docs/templates/mini-blog/blog',\n    'to' => '/site/blog',\n  ),\n); foreach ( $copies as $copy ) { $from = $repo . \"/\" . $copy[\"from\"]; $to = $copy[\"to\"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . \"/docs/templates/mini-blog/docs-site.json\" ) ) { copy( $repo . \"/docs/templates/mini-blog/docs-site.json\", \"/docs-site.json\" ); }"
+        },
+        {
+            "step": "installTheme",
+            "themeData": {
+                "resource": "git:directory",
+                "url": "https://github.com/juanma-wp/wp-playground-docs",
+                "ref": "main",
+                "refType": "branch",
+                "path": "docs/theme"
+            },
+            "options": {
+                "activate": true,
+                "targetFolderName": "playground-docs"
+            }
+        },
+        {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "git:directory",
+                "url": "https://github.com/juanma-wp/wp-playground-docs",
+                "ref": "main",
+                "refType": "branch",
+                "path": "docs/plugins/docs-markdown"
+            },
+            "options": {
+                "activate": true,
+                "targetFolderName": "docs-markdown"
+            }
+        },
+        {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "url",
+                "url": "https://github.com/juanma-wp/juanma-floating-toc/releases/download/v1.0.3/juanma-floating-toc-1.0.3.zip"
+            },
+            "options": {
+                "activate": true
+            }
+        },
+        {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "wordpress.org/plugins",
+                "slug": "code-block-pro"
+            },
+            "options": {
+                "activate": true
+            }
+        },
+        {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "wordpress.org/plugins",
+                "slug": "create-block-theme"
+            },
+            "options": {
+                "activate": true
+            }
+        },
+        {
+            "step": "writeFile",
+            "path": "/site-plugins.json",
+            "data": {
+                "resource": "url",
+                "url": "https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/docs/site-plugins.json"
+            }
+        },
+        {
+            "step": "runPHP",
+            "code": "<?php require \"/wordpress/wp-load.php\"; try { if ( is_readable( \"/site-plugins.json\" ) ) { $config = json_decode( (string) file_get_contents( \"/site-plugins.json\" ), true ); if ( is_array( $config ) && ! empty( $config[\"plugins\"] ) ) { foreach ( $config[\"plugins\"] as $plugin ) { if ( empty( $plugin[\"options\"] ) || ! is_array( $plugin[\"options\"] ) ) { continue; } foreach ( $plugin[\"options\"] as $option => $value ) { update_option( (string) $option, $value ); } } } } update_option( \"blogname\", 'Lumen Desk Guides' ); update_option( \"permalink_structure\", \"/%postname%/\" ); docs_md_import(); if ( function_exists( \"docs_md_mirror_theme_export_copy\" ) ) { docs_md_mirror_theme_export_copy( get_stylesheet_directory() ); } $admin = get_user_by( \"login\", \"admin\" ); if ( $admin ) { $prefs = get_user_meta( $admin->ID, \"wp_persisted_preferences\", true ); if ( ! is_array( $prefs ) ) { $prefs = array(); } foreach ( array( \"core\", \"core/edit-post\", \"core/edit-site\" ) as $scope ) { if ( empty( $prefs[ $scope ] ) || ! is_array( $prefs[ $scope ] ) ) { $prefs[ $scope ] = array(); } $prefs[ $scope ][\"welcomeGuide\"] = false; $prefs[ $scope ][\"welcomeGuideTemplate\"] = false; } update_user_meta( $admin->ID, \"wp_persisted_preferences\", $prefs ); } flush_rewrite_rules(); } catch ( Throwable $e ) { echo \"Edit setup failed: \" . $e->getMessage(); throw $e; }"
+        }
+    ]
+}

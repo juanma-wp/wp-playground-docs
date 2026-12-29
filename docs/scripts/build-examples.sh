@@ -21,7 +21,7 @@ build_template() {
 }
 
 build_template docs-only
-grep -q 'docs-only template' "${KIT}/output/examples/docs-only/site/index.html"
+grep -q 'Lumen Desk' "${KIT}/output/examples/docs-only/site/index.html"
 test -f "${KIT}/output/examples/docs-only/site/getting-started/index.html"
 
 build_template landing-docs

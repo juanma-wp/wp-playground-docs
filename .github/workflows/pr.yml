@@ -16,19 +16,20 @@ jobs:
         with:
           node-version: 24
       - name: Build static site
-        run: bash docs/scripts/build-static-site.sh
+        run: bash docs/scripts/build-pages-site.sh
       - name: Check static export
         run: |
           test -f docs/output/site/index.html
-          test -f docs/output/site/wp-content/plugins/juanma-floating-toc/assets/css/toc.css
-          test -f docs/output/site/wp-content/plugins/juanma-floating-toc/assets/js/toc.js
-          grep -q 'aftoc' docs/output/site/showcase/index.html
-          grep -q 'wp-block-kevinbatdorf-code-block-pro' docs/output/site/showcase/index.html
-          grep -q 'class="shiki' docs/output/site/showcase/index.html
-          grep -q 'code-block-pro-copy-button' docs/output/site/showcase/index.html
-          test -f docs/output/site/wp-content/plugins/code-block-pro/build/front/front.js
-          grep -q 'kevinbatdorf-code-block-pro-view-script' docs/output/site/showcase/index.html
-          grep -q 'kevinbatdorf-code-block-pro-style' docs/output/site/showcase/index.html
+          grep -q 'Markdown in your repo' docs/output/site/index.html
+          test -f docs/output/site/docs/docs-site-json/index.html
+          test -f docs/output/site/blog/project-site/index.html
+          grep -q 'docs-demo-frame' docs/output/site/blog/project-site/index.html
+          test -f docs/output/site/demos/docs-only/index.html
+          test -f docs/output/site/demos/docs-only/showcase/index.html
+          grep -q 'aftoc' docs/output/site/demos/docs-only/showcase/index.html
+          test -f docs/output/site/demos/project-site/docs/index.html
+          test -f docs/output/site/demos/project-site/blog/index.html
+          test -f docs/output/site/demos/project-site/search/index.html
       - name: Upload static site artifact
         uses: actions/upload-artifact@v4
         with:

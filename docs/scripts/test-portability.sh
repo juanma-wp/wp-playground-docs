@@ -19,8 +19,9 @@ path.write_text(json.dumps(config, indent=2) + "\n")
 PY
 
 git -C "${SCRATCH}" init -q
-bash "${SCRATCH}/docs/scripts/build-static-site.sh"
+bash "${SCRATCH}/docs/scripts/build-pages-site.sh"
 test -f "${SCRATCH}/docs/output/site/index.html"
-grep -q 'Example Docs' "${SCRATCH}/docs/output/site/index.html"
+test -f "${SCRATCH}/docs/output/site/demos/docs-only/index.html"
+grep -q 'Markdown in your repo' "${SCRATCH}/docs/output/site/index.html"
 bash "${SCRATCH}/docs/scripts/roundtrip-test.sh"
 echo "Portability check passed for example-owner/example-docs"

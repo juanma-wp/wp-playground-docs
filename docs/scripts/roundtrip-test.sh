@@ -9,6 +9,15 @@ CLI_PACKAGE="${PLAYGROUND_CLI_PACKAGE:-@wp-playground/cli@latest}"
 
 cp -a "${CONTENT_DIR}" "${WORK}/content"
 mkdir -p "${WORK}/output"
+python3 - << PY
+import json
+from pathlib import Path
+config = json.loads(Path("${ROOT}/docs-site.json").read_text())
+config.pop("sections", None)
+config["contentDir"] = "docs/content"
+config["playgroundContentRoot"] = "${CONTENT_ROOT}"
+Path("${WORK}/docs-site.json").write_text(json.dumps(config))
+PY
 
 cat > "${WORK}/content/roundtrip-callout.md" << 'EOF'
 ---
@@ -141,7 +150,7 @@ PY
 npx --yes "${CLI_PACKAGE}" run-blueprint \
 	--blueprint="${WORK}/roundtrip.json" \
 	--mount="${WORK}/content:${CONTENT_ROOT}" \
-	--mount="${ROOT}/docs-site.json:/docs-site.json" \
+	--mount="${WORK}/docs-site.json:/docs-site.json" \
 	--mount="${THEME_DIR}:/wordpress/wp-content/themes/playground-docs" \
 	--mount="${ROOT}/plugins/docs-markdown:/wordpress/wp-content/plugins/docs-markdown" \
 	--mount="${ROOT}/scripts:/scripts" \
