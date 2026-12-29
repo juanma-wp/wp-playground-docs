@@ -86,6 +86,29 @@ The shelf keeps drafts on this browser only.
 After the rule.
 EOF
 
+cat > "${WORK}/docs/roundtrip-directives.md" << 'EOF'
+---
+title: Round-trip directives
+order: 95
+slug: roundtrip-directives
+toc: false
+---
+
+Keep this paragraph unchanged.
+
+:::embed{src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" caption="Big Buck Bunny"}
+[Vídeo: Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ)
+:::
+
+```php title="focus.php" {1-2}
+echo 'desk';
+```
+
+:::note
+Unknown directives stay verbatim.
+:::
+EOF
+
 cat > "${WORK}/docs/roundtrip-links.md" << 'EOF'
 ---
 title: Round-trip links
@@ -159,6 +182,12 @@ diff -u "${WORK}/output/roundtrip-strikethrough-before.md" "${WORK}/output/round
 
 echo "===== Strikethrough removed ====="
 cat "${WORK}/output/roundtrip-strikethrough-removed.md"
+
+echo "===== Directives unchanged save ====="
+diff -u "${WORK}/output/roundtrip-directives-before.md" "${WORK}/output/roundtrip-directives-unchanged.md" || true
+
+echo "===== Directives edited embed ====="
+diff -u "${WORK}/output/roundtrip-directives-before.md" "${WORK}/output/roundtrip-directives-edited.md" || true
 
 echo "===== Assertions ====="
 cat "${WORK}/output/roundtrip-assert.txt"

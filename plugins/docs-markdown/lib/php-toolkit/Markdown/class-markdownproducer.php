@@ -92,7 +92,11 @@ class MarkdownProducer implements DataFormatProducer {
 				$code     = $this->html_to_markdown( $inner_html );
 				$language = $attributes['language'] ?? '';
 				$fence    = str_repeat( '`', max( 3, $this->longest_sequence_of( $code, '`' ) + 1 ) );
-				return "{$fence}{$language}\n{$code}\n{$fence}\n\n";
+				$meta     = '';
+				if ( function_exists( 'docs_md_code_fence_meta_suffix' ) ) {
+					$meta = docs_md_code_fence_meta_suffix( $attributes );
+				}
+				return "{$fence}{$language}{$meta}\n{$code}\n{$fence}\n\n";
 
 			case 'core/image':
 				if ( ! isset( $attributes['url'] ) ) {
@@ -285,6 +289,16 @@ class MarkdownProducer implements DataFormatProducer {
 				}
 				$body = trim( $this->blocks_to_markdown( $inner_blocks ) );
 				return "<details>\n<summary>" . $summary . "</summary>\n\n" . $body . "\n\n</details>\n\n";
+
+			case 'core/embed':
+				if ( function_exists( 'docs_md_directive_block_to_markdown' ) ) {
+					$directive = docs_md_directive_block_to_markdown( $block );
+					if ( '' !== $directive ) {
+						return $directive;
+					}
+				}
+				$url = $attributes['url'] ?? '';
+				return '' === $url ? '' : $url . "\n\n";
 
 			case 'core/html':
 				return trim( $inner_html ) . "\n\n";

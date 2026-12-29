@@ -23,6 +23,8 @@ if ( ! defined( 'DOCS_ROOT' ) ) {
 
 require_once __DIR__ . '/lib/autoload.php';
 require_once __DIR__ . '/includes/details.php';
+require_once __DIR__ . '/includes/extensions.php';
+require_once __DIR__ . '/includes/directives.php';
 require_once __DIR__ . '/includes/code-blocks.php';
 require_once __DIR__ . '/includes/lifecycle.php';
 require_once __DIR__ . '/includes/propose.php';
@@ -94,7 +96,11 @@ function docs_md_allowed_block_types( $allowed_block_types, $context ) {
 		$allowed[] = 'kevinbatdorf/code-block-pro';
 	}
 
-	return $allowed;
+	if ( function_exists( 'docs_markdown_directive_block_names' ) ) {
+		$allowed = array_merge( $allowed, docs_markdown_directive_block_names() );
+	}
+
+	return array_values( array_unique( $allowed ) );
 }
 
 /**
@@ -229,6 +235,8 @@ function docs_md_save_page( $post_id, $post ) {
 	$blocks = docs_md_prefer_original_hrefs( $blocks, $original, $relative );
 	$blocks = docs_md_code_block_pro_to_core( $blocks, $original );
 	$next   = docs_md_patch_markdown( $original, $blocks, $post, $relative );
+	$next   = docs_md_restore_fence_meta( $next, $post->post_content );
+	docs_markdown_apply_front_matter_features( $post_id, docs_md_front_matter_from_markdown( $next ) );
 
 	docs_md_mkdir_for_file( $absolute );
 	file_put_contents( $absolute, $next );
@@ -372,6 +380,7 @@ function docs_md_parse_file( $absolute, $relative ) {
 	$blocks = $document->get_block_markup();
 	$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
 	$blocks = docs_md_blocks_to_code_block_pro( $blocks );
+	$blocks = docs_md_apply_fence_enhancers( $blocks, $raw );
 
 	return array(
 		'relative' => $relative,
@@ -379,6 +388,7 @@ function docs_md_parse_file( $absolute, $relative ) {
 		'title'    => $title,
 		'slug'     => sanitize_title( $slug ),
 		'order'    => '' === $order ? 0 : (int) $order,
+		'meta'     => $meta,
 		'blocks'   => $blocks,
 	);
 }
@@ -401,6 +411,9 @@ function docs_md_insert_page( array $parsed, $parent_id ) {
 	}
 	update_post_meta( $post_id, DOCS_MD_PATH_META, $parsed['relative'] );
 	update_post_meta( $post_id, DOCS_MD_SOURCE_META, $parsed['raw'] );
+	if ( ! empty( $parsed['meta'] ) && is_array( $parsed['meta'] ) ) {
+		docs_markdown_apply_front_matter_features( $post_id, $parsed['meta'] );
+	}
 	return $post_id;
 }
 
@@ -467,7 +480,8 @@ function docs_md_markdown_or_blocks_to_blocks( $content, $post ) {
 	if ( $relative ) {
 		$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
 	}
-	return docs_md_blocks_to_code_block_pro( $blocks );
+	$blocks = docs_md_blocks_to_code_block_pro( $blocks );
+	return docs_md_apply_fence_enhancers( $blocks, (string) $content );
 }
 
 function docs_md_patch_markdown( $original, $blocks, $post, $relative ) {

@@ -54,6 +54,9 @@ class MarkdownConsumer implements DataFormatConsumer {
 			if ( function_exists( 'docs_md_convert_details_blocks' ) ) {
 				$this->block_markup = docs_md_convert_details_blocks( $this->block_markup );
 			}
+			if ( function_exists( 'docs_md_convert_directive_blocks' ) ) {
+				$this->block_markup = docs_md_convert_directive_blocks( $this->block_markup );
+			}
 			$this->blocks_with_metadata = new BlocksWithMetadata( $this->block_markup, $this->frontmatter );
 		}
 		return $this->blocks_with_metadata;

@@ -2,6 +2,7 @@
 title: Formatting reference
 order: 14
 slug: showcase
+toc: true
 ---
 
 This page is the formatting contract for the sample docs. It shows the Markdown elements used across the handbook, then records what an unchanged save and an edited save actually do.
@@ -80,6 +81,17 @@ focus_mode: true
 shelf_limit: 12
 ```
 
+```php title="focus.php" {1-2}
+<?php
+echo 'Lumen Desk is fictional.';
+```
+
+### Embed
+
+:::embed{src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" caption="Big Buck Bunny"}
+[Vídeo: Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ)
+:::
+
 ### Image
 
 ![Lumen Desk mark used as a local documentation image.](../assets/lumen-mark.svg)
@@ -114,6 +126,9 @@ These notes come from importing a showcase file and saving it.
 | `:::note` directive | Preserved as a paragraph | Stays a paragraph |
 | Table | Preserved | Preserved unless the table itself is edited |
 | Fenced code and language | Preserved | Language is kept |
+| Fence `title` and `{lines}` | Imported as Code Block Pro header and highlights | Preserved unless that fence is edited |
+| `:::embed` | Imported as an Embed block | Preserved unless the embed is edited |
+| `toc` front matter | Controls the floating TOC | Left in front matter |
 | Image | Preserved | Preserved unless the image itself is edited |
 | Thematic break | Preserved | Preserved unless the rule itself is edited |
 | `<details>` | Imported as a Details block | Preserved unless the details block is edited |

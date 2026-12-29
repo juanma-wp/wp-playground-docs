@@ -145,7 +145,7 @@ $allowed   = docs_md_allowed_block_types(
 		'post' => $home_page,
 	)
 );
-$expected_allowed = array( 'core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'core/quote', 'core/code', 'core/image', 'core/table', 'core/separator', 'core/details', 'kevinbatdorf/code-block-pro' );
+$expected_allowed = array( 'core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'core/quote', 'core/code', 'core/image', 'core/table', 'core/separator', 'core/details', 'kevinbatdorf/code-block-pro', 'core/embed' );
 sort( $allowed );
 sort( $expected_allowed );
 file_put_contents( '/output/roundtrip-allowed-blocks.json', wp_json_encode( $allowed ) );
@@ -446,6 +446,41 @@ $showcase_strike_after = file_get_contents( '/docs/showcase/index.md' );
 file_put_contents( '/output/roundtrip-showcase-strike-before.md', $showcase_strike_before );
 file_put_contents( '/output/roundtrip-showcase-strike-after.md', $showcase_strike_after );
 $report[] = ( false !== strpos( $showcase_strike_after, 'sample ~~handbook~~.' ) && false !== strpos( $showcase_strike_after, '~~strikethrough~~' ) && false !== strpos( $showcase_strike_after, "1. Ordered item\n2. Second ordered item edited" ) ) ? 'PASS showcase strikethrough edit keeps untouched blocks' : 'FAIL showcase strikethrough edit keeps untouched blocks';
+
+$directive_page   = docs_md_roundtrip_page_by_path( 'roundtrip-directives.md' );
+$directive_before = is_readable( '/docs/roundtrip-directives.md' ) ? file_get_contents( '/docs/roundtrip-directives.md' ) : '';
+$directive_html   = $directive_page ? $directive_page->post_content : '';
+file_put_contents( '/output/roundtrip-directives.html', $directive_html );
+$report[] = ( $directive_page && false !== strpos( $directive_html, 'wp:embed' ) && false !== strpos( $directive_html, 'focus.php' ) && false !== strpos( $directive_html, ':::note' ) ) ? 'PASS directives import embed fence and unknown' : 'FAIL directives import embed fence and unknown';
+$report[] = ( $directive_page && '0' === (string) get_post_meta( $directive_page->ID, '_docs_md_toc', true ) ) ? 'PASS toc false stored' : 'FAIL toc false stored';
+
+if ( $directive_page ) {
+	wp_update_post(
+		array(
+			'ID'           => $directive_page->ID,
+			'post_content' => wp_slash( $directive_page->post_content ),
+		)
+	);
+}
+$directive_unchanged = file_get_contents( '/docs/roundtrip-directives.md' );
+file_put_contents( '/output/roundtrip-directives-before.md', $directive_before );
+file_put_contents( '/output/roundtrip-directives-unchanged.md', $directive_unchanged );
+$report[] = ( $directive_before === $directive_unchanged ) ? 'PASS directives unchanged save' : 'FAIL directives unchanged save';
+
+$directive_page = docs_md_roundtrip_page_by_path( 'roundtrip-directives.md' );
+if ( $directive_page ) {
+	$edited = str_replace( 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', $directive_page->post_content );
+	$edited = str_replace( 'Big Buck Bunny', 'Edited video', $edited );
+	wp_update_post(
+		array(
+			'ID'           => $directive_page->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$directive_edited = file_get_contents( '/docs/roundtrip-directives.md' );
+file_put_contents( '/output/roundtrip-directives-edited.md', $directive_edited );
+$report[] = ( false !== strpos( $directive_edited, ':::embed{src="https://www.youtube.com/watch?v=dQw4w9WgXcQ"' ) && false !== strpos( $directive_edited, '[Vídeo: Edited video](https://www.youtube.com/watch?v=dQw4w9WgXcQ)' ) && false !== strpos( $directive_edited, "Keep this paragraph unchanged.\n" ) && false !== strpos( $directive_edited, "```php title=\"focus.php\" {1-2}" ) && false !== strpos( $directive_edited, ":::note\nUnknown directives stay verbatim.\n:::" ) ) ? 'PASS edited embed updates directive and fallback' : 'FAIL edited embed updates directive and fallback';
 
 file_put_contents( '/output/roundtrip-assert.txt', implode( "\n", $report ) . "\n" );
 

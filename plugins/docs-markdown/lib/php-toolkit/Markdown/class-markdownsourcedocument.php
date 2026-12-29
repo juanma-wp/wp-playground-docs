@@ -324,7 +324,68 @@ class MarkdownSourceDocument {
 			}
 		}
 
-		return self::group_details_source_blocks( $blocks, (string) $markdown );
+		$blocks = self::group_details_source_blocks( $blocks, (string) $markdown );
+		return self::group_directive_source_blocks( $blocks, (string) $markdown );
+	}
+
+	/**
+	 * Merges CommonMark blocks that belong to one registered container directive.
+	 *
+	 * @param AbstractBlock[]|\stdClass[] $blocks   Source blocks.
+	 * @param string                      $markdown Markdown source.
+	 * @return AbstractBlock[]|\stdClass[] Grouped source blocks.
+	 */
+	private static function group_directive_source_blocks( array $blocks, $markdown ) {
+		$grouped      = array();
+		$count        = count( $blocks );
+		$line_offsets = self::line_offsets( $markdown );
+		$offset       = self::frontmatter_line_offset( $markdown );
+		$registered   = function_exists( 'docs_markdown_directives' ) ? array_keys( docs_markdown_directives() ) : array();
+
+		for ( $index = 0; $index < $count; $index++ ) {
+			$start_line = self::source_block_start_line( $blocks[ $index ] );
+			$end_line   = self::source_block_end_line( $blocks[ $index ] );
+			$start      = $line_offsets[ $offset + $start_line - 1 ];
+			$end        = $index + 1 < $count
+				? $line_offsets[ $offset + self::source_block_start_line( $blocks[ $index + 1 ] ) - 1 ]
+				: strlen( $markdown );
+			$slice      = substr( $markdown, $start, $end - $start );
+
+			if ( preg_match( '/^\s*:::([A-Za-z][A-Za-z0-9_-]*)\b/', $slice, $match ) && in_array( strtolower( $match[1] ), $registered, true ) && ! preg_match( '/^\s*:::\s*$/m', preg_replace( '/^\s*:::.*$/m', '', $slice, 1 ) ) ) {
+				while ( $index + 1 < $count ) {
+					++$index;
+					$end_line = self::source_block_end_line( $blocks[ $index ] );
+					$next_end = $index + 1 < $count
+						? $line_offsets[ $offset + self::source_block_start_line( $blocks[ $index + 1 ] ) - 1 ]
+						: strlen( $markdown );
+					$slice   .= substr( $markdown, $end, $next_end - $end );
+					$end      = $next_end;
+					if ( preg_match( '/^\s*:::\s*$/m', $slice ) ) {
+						break;
+					}
+				}
+			}
+
+			$grouped[] = (object) array(
+				'startLine' => $start_line,
+				'endLine'   => $end_line,
+			);
+		}
+
+		return $grouped;
+	}
+
+	/**
+	 * End line of a CommonMark block or a grouped range.
+	 *
+	 * @param AbstractBlock|object $block Source block.
+	 * @return int 1-based end line.
+	 */
+	private static function source_block_end_line( $block ) {
+		if ( is_object( $block ) && method_exists( $block, 'getEndLine' ) ) {
+			return (int) $block->getEndLine();
+		}
+		return (int) $block->endLine;
 	}
 
 	/**
@@ -595,6 +656,16 @@ class MarkdownSourceDocument {
 			}
 		} elseif ( 'core/code' === $block_name ) {
 			$canonical['language'] = isset( $attrs['language'] ) ? (string) $attrs['language'] : '';
+			if ( ! empty( $attrs['docsFenceMeta'] ) && is_array( $attrs['docsFenceMeta'] ) ) {
+				$canonical['docsFenceMeta'] = $attrs['docsFenceMeta'];
+			}
+		} elseif ( 'core/embed' === $block_name ) {
+			if ( ! empty( $attrs['url'] ) ) {
+				$canonical['url'] = (string) $attrs['url'];
+			}
+			if ( ! empty( $attrs['caption'] ) ) {
+				$canonical['caption'] = (string) $attrs['caption'];
+			}
 		} elseif ( 'core/image' === $block_name ) {
 			if ( ! empty( $attrs['url'] ) ) {
 				$canonical['url'] = self::unmangle_relative_url( (string) $attrs['url'] );
