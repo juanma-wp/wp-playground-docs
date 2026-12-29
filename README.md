@@ -146,7 +146,7 @@ Known lossy cases are listed on the [formatting reference](docs/showcase/index.m
 
 - Footnotes stay literal text. Task lists are not imported as checkboxes.
 - `:::note` is not a first-class callout. A `> [!NOTE]` alert imports as a blockquote, and an unchanged save keeps the marker.
-- The editor only offers blocks that map to Markdown: paragraphs, headings, lists, quotes, code, images, tables, separators, and details.
+- The editor only offers blocks that map to Markdown: paragraphs, headings, lists, quotes, code, images, tables, separators, details, and registered directive blocks such as embeds.
 - A `<details><summary>` region imports as a Details block and saves back as the same HTML.
 - Editing one block leaves untouched blocks byte-identical.
 - A changed image or link block is serialized again. Relative URLs are restored when the rewrite succeeds.
@@ -156,6 +156,62 @@ Known lossy cases are listed on the [formatting reference](docs/showcase/index.m
 - An image uploaded in the editor is copied to `docs/assets/` when the page is saved, and the Markdown reference is rewritten to a relative `assets/` path when that copy succeeds.
 - The static export includes `llms.txt` and a Markdown copy next to each HTML page.
 - Each page shows breadcrumbs and previous/next links from the page hierarchy and `menu_order`.
+
+## Adding your own directive
+
+`plugins/docs-markdown` keeps ordinary Markdown and GFM as the default. Optional syntax is registered in PHP.
+
+```php
+docs_markdown_register_directive(
+	'embed',
+	array(
+		'block'       => 'core/embed',
+		'to_block'    => 'docs_md_embed_directive_to_block',
+		'to_markdown' => 'docs_md_embed_block_to_markdown',
+	)
+);
+```
+
+A container directive looks like this in the Markdown file:
+
+```markdown
+:::embed{src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" caption="Big Buck Bunny"}
+[Vídeo: Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ)
+:::
+```
+
+The inner link is the fallback on GitHub and for LLM readers. The editor opens the directive as its registered block. Registered directive blocks are added to the docs-page allowlist automatically. An unknown directive such as `:::note` stays verbatim Markdown.
+
+Fence enhancers read the info string after the language:
+
+```php
+docs_markdown_register_fence_enhancer(
+	'code-block-pro',
+	array(
+		'to_block'    => 'docs_md_code_pro_fence_to_attrs',
+		'to_markdown' => 'docs_md_code_pro_attrs_to_fence',
+	)
+);
+```
+
+````markdown
+```php title="focus.php" {1-2}
+echo 'desk';
+```
+````
+
+Front-matter features run on import and save, without adding a body block:
+
+```php
+docs_markdown_register_front_matter_feature(
+	'toc',
+	array(
+		'apply' => 'docs_md_apply_toc_front_matter',
+	)
+);
+```
+
+`toc: true` turns the floating TOC on for that page. `toc: false` turns it off. The same registries are available through the `docs_markdown_directives`, `docs_markdown_fence_enhancers`, and `docs_markdown_front_matter_features` filters.
 
 ## Static export and Pages
 

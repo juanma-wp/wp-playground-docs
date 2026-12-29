@@ -93,6 +93,52 @@ function docs_md_blocks_to_code_block_pro( $blocks ) {
 }
 
 /**
+ * Apply fence info-string enhancers to imported Code Block Pro blocks.
+ *
+ * @param string $blocks   Block markup.
+ * @param string $markdown Original Markdown.
+ * @return string
+ */
+function docs_md_apply_fence_enhancers( $blocks, $markdown ) {
+	if ( ! docs_md_code_block_pro_active() ) {
+		return $blocks;
+	}
+	$fences = docs_md_markdown_fences( $markdown );
+	$index  = 0;
+	$parsed = parse_blocks( (string) $blocks );
+	$parsed = docs_md_map_blocks(
+		$parsed,
+		static function ( $block ) use ( &$index, $fences ) {
+			if ( 'kevinbatdorf/code-block-pro' !== ( $block['blockName'] ?? '' ) ) {
+				return $block;
+			}
+			$fence = isset( $fences[ $index ] ) ? $fences[ $index ] : null;
+			++$index;
+			if ( ! $fence ) {
+				return $block;
+			}
+			$attrs = $block['attrs'];
+			foreach ( docs_markdown_fence_enhancers() as $enhancer ) {
+				$attrs = call_user_func(
+					$enhancer['to_block'],
+					array(
+						'language' => $fence['language'],
+						'meta'     => $fence['meta'],
+						'code'     => $fence['code'],
+						'attrs'    => $attrs,
+					)
+				);
+			}
+			$block['attrs']        = $attrs;
+			$block['innerHTML']    = docs_md_code_block_pro_html( $attrs );
+			$block['innerContent'] = array( $block['innerHTML'] );
+			return $block;
+		}
+	);
+	return serialize_blocks( $parsed );
+}
+
+/**
  * Convert Code Block Pro blocks back to core/code before Markdown is patched.
  *
  * Unchanged code keeps the original core/code block so the fence language
@@ -107,18 +153,28 @@ function docs_md_code_block_pro_to_core( $blocks, $original ) {
 		return $blocks;
 	}
 
-	$original_codes = docs_md_original_core_code_blocks( $original );
-	$parsed         = parse_blocks( (string) $blocks );
-	$index          = 0;
-	$parsed         = docs_md_map_blocks(
+	$original_codes  = docs_md_original_core_code_blocks( $original );
+	$original_fences = docs_md_markdown_fences( $original );
+	$parsed          = parse_blocks( (string) $blocks );
+	$index           = 0;
+	$parsed          = docs_md_map_blocks(
 		$parsed,
-		static function ( $block ) use ( &$index, $original_codes ) {
+		static function ( $block ) use ( &$index, $original_codes, $original_fences ) {
 			if ( 'kevinbatdorf/code-block-pro' !== ( $block['blockName'] ?? '' ) ) {
 				return $block;
 			}
 			$original_block = isset( $original_codes[ $index ] ) ? $original_codes[ $index ] : null;
+			$original_fence = isset( $original_fences[ $index ] ) ? $original_fences[ $index ] : null;
 			++$index;
-			return docs_md_pro_to_core_code( $block, $original_block );
+			if ( is_array( $original_fence ) && docs_md_code_pro_fence_meta( $block['attrs'] ) !== docs_md_fence_meta_from_info( $original_fence['meta'] ) ) {
+				$block['attrs']['docsFenceMetaChanged'] = true;
+			}
+			$core = docs_md_pro_to_core_code( $block, $original_block );
+			$meta = docs_md_code_pro_fence_meta( $block['attrs'] );
+			if ( $meta ) {
+				$core['attrs']['docsFenceMeta'] = $meta;
+			}
+			return $core;
 		}
 	);
 
@@ -175,6 +231,9 @@ function docs_md_core_code_to_pro( $block ) {
 			'codeHTML' => docs_md_highlighted_code_html( $code, $language ),
 		)
 	);
+	if ( ! empty( $block['attrs']['docsFenceMeta'] ) ) {
+		$attrs['docsFenceMeta'] = $block['attrs']['docsFenceMeta'];
+	}
 
 	return array(
 		'blockName'    => 'kevinbatdorf/code-block-pro',
@@ -199,7 +258,8 @@ function docs_md_pro_to_core_code( array $block, $original_block ) {
 	if ( is_array( $original_block ) ) {
 		$original_code     = docs_md_core_code_text( $original_block );
 		$original_language = docs_md_code_block_language( $original_block['attrs']['language'] ?? '' );
-		if ( $original_code === $code && $original_language === docs_md_code_block_language( $language ) ) {
+		$meta_changed      = ! empty( $block['attrs']['docsFenceMetaChanged'] );
+		if ( ! $meta_changed && $original_code === $code && $original_language === docs_md_code_block_language( $language ) ) {
 			return $original_block;
 		}
 		if ( $original_language === docs_md_code_block_language( $language ) ) {
@@ -207,7 +267,12 @@ function docs_md_pro_to_core_code( array $block, $original_block ) {
 		}
 	}
 
-	return docs_md_make_core_code_block( $code, $language );
+	$core = docs_md_make_core_code_block( $code, $language );
+	$meta = docs_md_code_pro_fence_meta( $block['attrs'] );
+	if ( $meta ) {
+		$core['attrs']['docsFenceMeta'] = $meta;
+	}
+	return $core;
 }
 
 /**
@@ -357,6 +422,17 @@ function docs_md_code_block_pro_html( array $attrs ) {
 		esc_attr( (string) $attrs['tabSize'] )
 	);
 
+	$header = '';
+	if ( 'simpleString' === ( $attrs['headerType'] ?? '' ) && ! empty( $attrs['headerString'] ) ) {
+		$header = '<span style="display:flex;align-items:center;padding:10px 0px 10px 16px;margin-bottom:-2px;width:100%;text-align:left;background-color:'
+			. esc_attr( '#fff' === strtolower( (string) $attrs['bgColor'] ) ? '#f2f2f2' : docs_md_shift_hex( $attrs['bgColor'], -0.05 ) )
+			. ';color:'
+			. esc_attr( '#24292e' === strtolower( (string) $attrs['textColor'] ) ? '#2f363c' : docs_md_shift_hex( $attrs['textColor'], 0.05 ) )
+			. '">'
+			. esc_html( $attrs['headerString'] )
+			. '</span>';
+	}
+
 	$copy = '';
 	if ( ! empty( $attrs['copyButton'] ) ) {
 		$raw_code  = docs_md_decode_code_attr( (string) $attrs['code'] );
@@ -369,10 +445,67 @@ function docs_md_code_block_pro_html( array $attrs ) {
 	}
 
 	return '<div class="' . esc_attr( implode( ' ', $classes ) ) . '" data-code-block-pro-font-family="' . esc_attr( $attrs['fontFamily'] ) . '" style="' . $style . '">'
+		. $header
 		. $copy
 		. $attrs['codeHTML']
 		. '</div>';
 }
+
+/**
+ * Shift a hex color toward white or black.
+ *
+ * @param string $hex    Hex color.
+ * @param float  $amount Positive lightens, negative darkens.
+ * @return string
+ */
+function docs_md_shift_hex( $hex, $amount ) {
+	$hex = ltrim( (string) $hex, '#' );
+	if ( 3 === strlen( $hex ) ) {
+		$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+	}
+	if ( 6 !== strlen( $hex ) ) {
+		return '#' . $hex;
+	}
+	$out = '#';
+	for ( $i = 0; $i < 3; $i++ ) {
+		$channel = hexdec( substr( $hex, $i * 2, 2 ) );
+		$channel = $amount >= 0
+			? $channel + ( 255 - $channel ) * $amount
+			: $channel * ( 1 + $amount );
+		$out    .= str_pad( dechex( (int) round( $channel ) ), 2, '0', STR_PAD_LEFT );
+	}
+	return $out;
+}
+
+/**
+ * Show the fence title on the rendered Code Block Pro block.
+ *
+ * The saved block HTML stays the shape Code Block Pro validates. The title
+ * comes from the block attributes imported from the fence info string.
+ *
+ * @param string $content Rendered block HTML.
+ * @param array  $block   Parsed block.
+ * @return string
+ */
+function docs_md_render_code_block_title( $content, $block ) {
+	if ( 'kevinbatdorf/code-block-pro' !== ( $block['blockName'] ?? '' ) ) {
+		return $content;
+	}
+	$title = (string) ( $block['attrs']['headerString'] ?? '' );
+	if ( '' === $title || 'none' === ( $block['attrs']['headerType'] ?? 'none' ) ) {
+		return $content;
+	}
+	if ( false !== strpos( $content, esc_html( $title ) ) ) {
+		return $content;
+	}
+	return preg_replace(
+		'/(<div class="wp-block-kevinbatdorf-code-block-pro[^"]*"[^>]*>)/',
+		'$1<div class="code-block-pro-header">' . esc_html( $title ) . '</div>',
+		$content,
+		1
+	);
+}
+add_filter( 'render_block', 'docs_md_render_code_block_title', 10, 2 );
 
 /**
  * Escape shortcodes the way Code Block Pro does.
@@ -380,6 +513,191 @@ function docs_md_code_block_pro_html( array $attrs ) {
  * @param string $content Content.
  * @return string
  */
+/**
+ * Fenced code blocks in Markdown, in document order.
+ *
+ * @param string $markdown Markdown source.
+ * @return array[]
+ */
+function docs_md_markdown_fences( $markdown ) {
+	$fences = array();
+	if ( ! preg_match_all( '/^(`{3,})([^`\n]*)\n([\s\S]*?)^\1[ \t]*$/m', (string) $markdown, $matches, PREG_SET_ORDER ) ) {
+		return $fences;
+	}
+	foreach ( $matches as $match ) {
+		$info     = trim( $match[2] );
+		$language = preg_replace( '/[ \t].*/', '', $info );
+		$meta     = trim( substr( $info, strlen( (string) $language ) ) );
+		$fences[] = array(
+			'language' => (string) $language,
+			'meta'     => $meta,
+			'code'     => rtrim( $match[3], "\n" ),
+			'info'     => $info,
+		);
+	}
+	return $fences;
+}
+
+/**
+ * Map Code Block Pro fence meta from a fence info suffix.
+ *
+ * @param string $meta Fence meta.
+ * @return array
+ */
+function docs_md_fence_meta_from_info( $meta ) {
+	$parsed = array();
+	$meta   = trim( (string) $meta );
+	if ( preg_match( '/title=("([^"]*)"|\'([^\']*)\'|(\S+))/', $meta, $match ) ) {
+		$parsed['title'] = $match[2] !== '' ? $match[2] : ( $match[3] !== '' ? $match[3] : $match[4] );
+	}
+	if ( preg_match( '/\{([^}]+)\}/', $meta, $match ) ) {
+		$parsed['highlight'] = trim( $match[1] );
+	}
+	return $parsed;
+}
+
+/**
+ * Current fence meta stored on a Code Block Pro block.
+ *
+ * @param array $attrs Block attrs.
+ * @return array
+ */
+function docs_md_code_pro_fence_meta( array $attrs ) {
+	$meta = array();
+	if ( ! empty( $attrs['headerString'] ) && 'none' !== ( $attrs['headerType'] ?? 'none' ) ) {
+		$meta['title'] = (string) $attrs['headerString'];
+	}
+	if ( ! empty( $attrs['lineHighlights'] ) ) {
+		$meta['highlight'] = (string) $attrs['lineHighlights'];
+	}
+	return $meta;
+}
+
+/**
+ * Apply Code Block Pro fence metadata to block attrs.
+ *
+ * @param array $fence Fence data.
+ * @return array
+ */
+function docs_md_code_pro_fence_to_attrs( array $fence ) {
+	$attrs = isset( $fence['attrs'] ) && is_array( $fence['attrs'] ) ? $fence['attrs'] : array();
+	$meta  = docs_md_fence_meta_from_info( $fence['meta'] ?? '' );
+	if ( ! empty( $meta['title'] ) ) {
+		$attrs['headerType']   = 'simpleString';
+		$attrs['headerString'] = $meta['title'];
+	}
+	if ( ! empty( $meta['highlight'] ) ) {
+		$attrs['lineHighlights'] = $meta['highlight'];
+	}
+	if ( $meta ) {
+		$attrs['docsFenceMeta'] = $meta;
+	}
+	return $attrs;
+}
+
+/**
+ * Fence info suffix from Code Block Pro attrs.
+ *
+ * @param array $attrs Block attrs.
+ * @return string
+ */
+function docs_md_code_pro_attrs_to_fence( array $attrs ) {
+	$meta = docs_md_code_pro_fence_meta( $attrs );
+	$bits = array();
+	if ( ! empty( $meta['title'] ) ) {
+		$bits[] = 'title="' . $meta['title'] . '"';
+	}
+	if ( ! empty( $meta['highlight'] ) ) {
+		$bits[] = '{' . $meta['highlight'] . '}';
+	}
+	return $bits ? ' ' . implode( ' ', $bits ) : '';
+}
+
+/**
+ * Fence meta suffix for a core/code block.
+ *
+ * @param array $attributes Block attributes.
+ * @return string
+ */
+function docs_md_code_fence_meta_suffix( $attributes ) {
+	$attributes = is_array( $attributes ) ? $attributes : array();
+	if ( empty( $attributes['docsFenceMeta'] ) || ! is_array( $attributes['docsFenceMeta'] ) ) {
+		return '';
+	}
+	return docs_md_code_pro_attrs_to_fence(
+		array(
+			'headerType'     => ! empty( $attributes['docsFenceMeta']['title'] ) ? 'simpleString' : 'none',
+			'headerString'   => $attributes['docsFenceMeta']['title'] ?? '',
+			'lineHighlights' => $attributes['docsFenceMeta']['highlight'] ?? '',
+		)
+	);
+}
+
+/**
+ * Rewrite fences after a patch so edited Code Block Pro metadata survives.
+ *
+ * @param string $markdown Patched Markdown.
+ * @param string $blocks   Saved block markup.
+ * @return string
+ */
+function docs_md_restore_fence_meta( $markdown, $blocks ) {
+	$metas = array();
+	foreach ( parse_blocks( (string) $blocks ) as $block ) {
+		docs_md_collect_pro_fence_meta( $block, $metas );
+	}
+	if ( ! $metas ) {
+		return $markdown;
+	}
+	$index = 0;
+	return preg_replace_callback(
+		'/^(`{3,})([^`\n]*)$/m',
+		static function ( $match ) use ( &$index, $metas ) {
+			$info = trim( $match[2] );
+			if ( '' === $info || 'block' === $info ) {
+				return $match[0];
+			}
+			$meta = isset( $metas[ $index ] ) ? $metas[ $index ] : array();
+			++$index;
+			$language = preg_replace( '/[ \t].*/', '', $info );
+			$suffix   = docs_md_code_pro_attrs_to_fence(
+				array(
+					'headerType'     => ! empty( $meta['title'] ) ? 'simpleString' : 'none',
+					'headerString'   => $meta['title'] ?? '',
+					'lineHighlights' => $meta['highlight'] ?? '',
+				)
+			);
+			return $match[1] . $language . $suffix;
+		},
+		$markdown
+	);
+}
+
+/**
+ * Collect Code Block Pro fence meta, including nested blocks.
+ *
+ * @param array $block Parsed block.
+ * @param array $metas Collected meta.
+ */
+function docs_md_collect_pro_fence_meta( array $block, array &$metas ) {
+	if ( 'kevinbatdorf/code-block-pro' === ( $block['blockName'] ?? '' ) ) {
+		$metas[] = docs_md_code_pro_fence_meta( $block['attrs'] ?? array() );
+	}
+	foreach ( $block['innerBlocks'] ?? array() as $inner ) {
+		docs_md_collect_pro_fence_meta( $inner, $metas );
+	}
+}
+
+/**
+ * Parse front matter into a flat metadata array.
+ *
+ * @param string $markdown Markdown source.
+ * @return array
+ */
+function docs_md_front_matter_from_markdown( $markdown ) {
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( (string) $markdown );
+	return $document->get_all_metadata();
+}
+
 function docs_md_escape_shortcodes( $content ) {
 	return preg_replace_callback(
 		'/\[([^\[\]]+)\]/',
