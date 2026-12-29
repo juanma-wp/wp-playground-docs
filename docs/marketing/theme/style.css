@@ -188,6 +188,8 @@ h1, h2, h3 { text-wrap: balance; }
 .kit-landing { max-width: var(--wp--style--global--wide-size, 76rem); margin-inline: auto; border-inline: 1px solid var(--wp--preset--color--line); }
 .kit-landing > *, .kit-gallery > * { margin-block: 0; }
 .kit-row { display: grid; border-bottom: 1px solid var(--wp--preset--color--line); }
+.kit-landing-content { padding: 2.5rem var(--wp--preset--spacing--lg); }
+.kit-landing-content .wp-block-post-content { max-width: 46rem; }
 .kit-row > *, .kit-feature-grid > * { margin: 0; }
 .kit-row > * + * { border-left: 1px solid var(--wp--preset--color--line); }
 

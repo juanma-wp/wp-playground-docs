@@ -57,7 +57,23 @@ $report = array(
 	'toc' => is_plugin_active( 'juanma-floating-toc/juanma-floating-toc.php' ) ? 'yes' : 'no',
 	'code' => is_plugin_active( 'code-block-pro/code-block-pro.php' ) ? 'yes' : 'no',
 	'cbp_block' => ( $focus && false !== strpos( $focus->post_content, 'kevinbatdorf/code-block-pro' ) ) ? 'yes' : 'no',
+	'rendering' => docs_md_edit_rendering_mode( $focus ),
 );
+function docs_md_edit_rendering_mode( $focus ) {
+	$page = get_post_type_object( 'page' );
+	$support = get_all_post_type_supports( 'page' );
+	$mode = '';
+	if ( isset( $support['editor'] ) && is_array( $support['editor'] ) && ! empty( $support['editor']['default-mode'] ) ) {
+		$mode = (string) $support['editor']['default-mode'];
+	} elseif ( $page && ! empty( $page->default_rendering_mode ) ) {
+		$mode = (string) $page->default_rendering_mode;
+	}
+	$settings = apply_filters( 'block_editor_settings_all', array(), new WP_Block_Editor_Context( array( 'post' => $focus ) ) );
+	if ( ! empty( $settings['defaultRenderingMode'] ) ) {
+		$mode = (string) $settings['defaultRenderingMode'];
+	}
+	return $mode;
+}
 file_put_contents( '/out/edit-assert.json', json_encode( $report ) );
 EOF
 
@@ -116,6 +132,7 @@ assert report["focus"] == "yes", report
 assert report["toc"] == "yes", report
 assert report["code"] == "yes", report
 assert report["cbp_block"] == "yes", report
+assert report["rendering"] == "template-locked", report
 PY
 
 rm -rf "${WORK}"

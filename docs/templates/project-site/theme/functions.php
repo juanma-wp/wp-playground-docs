@@ -11,6 +11,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Load the same styles and fonts in the block editor canvas.
+ */
+add_action( 'after_setup_theme', 'northline_editor_styles' );
+function northline_editor_styles() {
+	add_theme_support( 'editor-styles' );
+	add_editor_style( 'style.css' );
+	add_editor_style( 'assets/site.css' );
+	add_editor_style( 'assets/docs.css' );
+	add_editor_style( 'assets/blog.css' );
+	add_editor_style( 'assets/search.css' );
+	add_editor_style( 'assets/compat.css' );
+	add_editor_style( 'assets/page-actions.css' );
+}
+
 add_action( 'wp_enqueue_scripts', 'northline_enqueue' );
 function northline_enqueue() {
 	$uri = get_template_directory_uri();

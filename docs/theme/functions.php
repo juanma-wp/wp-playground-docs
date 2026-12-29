@@ -265,3 +265,12 @@ function playground_docs_relative_root() {
 	}
 	return str_repeat( '../', max( 0, $depth - 1 ) );
 }
+
+/**
+ * Load the theme stylesheet in the block editor so the canvas matches the site.
+ */
+add_action( 'after_setup_theme', 'playground_docs_editor_styles' );
+function playground_docs_editor_styles() {
+	add_theme_support( 'editor-styles' );
+	add_editor_style( 'style.css' );
+}

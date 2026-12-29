@@ -2,6 +2,8 @@
 	var config = window.docsMdEditorGuide || {};
 	var path = config.path || '';
 	var siteEditor = !!config.siteEditor;
+	var isLanding = !!config.isLanding;
+	var siteEditorUrl = config.siteEditorUrl || '';
 	var themeDir = (config.themeDir || 'theme').replace(/\/$/, '') + '/';
 	var contentDir = (config.contentDir || 'docs').replace(/\/$/, '') + '/';
 	var themeSavedAt = 0;
@@ -199,7 +201,7 @@
 
 		var first = stepOne(state);
 		var second = stepTwo(state, first);
-		var signature = [path, collapsed, first.text, second.text, first.current, first.done, second.current].join('|');
+		var signature = [path, collapsed, isLanding, first.text, second.text, first.current, first.done, second.current].join('|');
 		if (signature === lastSignature && root.childNodes.length) {
 			return;
 		}
@@ -247,6 +249,24 @@
 		steps.append(stepItem(1, siteEditor ? 'Save theme files' : 'Save to Markdown', first.text, first.done && !first.current ? 'done' : 'next'));
 		steps.append(stepItem(2, 'Open the GitHub pull request', second.text, second.current ? 'next' : 'waiting'));
 		root.append(bar, steps);
+		if (isLanding && !siteEditor) {
+			root.append(landingDesignNote());
+		}
+	}
+
+	function landingDesignNote() {
+		var note = document.createElement('p');
+		note.className = 'docs-pr-guide__note';
+		note.append('The hero, diagram, feature strip, header, and footer are template design. They stay locked here. Edit those parts in the Site Editor');
+		if (siteEditorUrl) {
+			note.append(' with ');
+			var link = document.createElement('a');
+			link.href = siteEditorUrl;
+			link.textContent = 'Edit template';
+			note.append(link);
+		}
+		note.append('. Saving there writes the theme files through Create Block Theme. Then use Export to GitHub to open the pull request.');
+		return note;
 	}
 
 	function stepItem(number, title, text, state) {

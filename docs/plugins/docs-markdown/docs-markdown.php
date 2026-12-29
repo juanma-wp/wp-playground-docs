@@ -30,6 +30,7 @@ require_once __DIR__ . '/includes/directives.php';
 require_once __DIR__ . '/includes/code-blocks.php';
 require_once __DIR__ . '/includes/lifecycle.php';
 require_once __DIR__ . '/includes/propose.php';
+require_once __DIR__ . '/includes/editor-mode.php';
 require_once __DIR__ . '/includes/theme-save.php';
 
 const DOCS_MD_PATH_META   = '_docs_md_path';
