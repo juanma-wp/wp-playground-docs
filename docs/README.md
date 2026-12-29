@@ -16,7 +16,7 @@ docs/*.md  --import-->  WordPress pages  --StillPress-->  static HTML
 ```
 
 1. **Source.** Each page is a Markdown file with YAML frontmatter: `title`, `order`, `slug`. Folders are the hierarchy. `index.md` is the folder page. Images live in `content/assets/`. Paths come from `docs-site.json`. A config without `sections` publishes that Markdown at the site root. Optional `sections` can add a landing page at `/` and publish the docs under `/docs/`. See [`templates/README.md`](templates/README.md).
-2. **Edit.** “Edit this page” opens the current page in Playground’s block editor. After saving, “Propose these changes” opens Playground’s Export to GitHub window. The Site Editor can change global styles, templates, template parts, and patterns. Saving there writes those changes into the configured theme folder. The edit blueprint and export paths are generated from `docs-site.json`.
+2. **Edit.** “Edit this page” opens the current page in Playground’s block editor, inside its template. Header, sidebar, footer, and landing design stay locked, and only the content is editable. After saving, “Propose these changes” opens Playground’s Export to GitHub window. The Site Editor can change global styles, templates, template parts, and patterns. Saving there writes those changes into the configured theme folder. The edit blueprint and export paths are generated from `docs-site.json`.
 3. **Build.** On push to `main`, or when run by hand, GitHub Actions runs `docs/scripts/build-static-site.sh`, which imports the content folder, renders the block theme, exports static HTML with relative URLs, and runs Pagefind.
 
 The published HTML is what the block theme rendered. Relative URLs let the same export work at `/` and under `/wp-playground-docs/`.
@@ -87,7 +87,7 @@ https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.co
 Then:
 
 1. Approve GitHub auth if Playground asks.
-2. Edit the current page in the block editor. The guide above the canvas names the Markdown file and the two steps: save, then open a pull request.
+2. Edit the current page in the block editor. The canvas shows the page inside its template: header, sidebar or contents, footer, and theme fonts and colors. Only the page content is editable. The guide above the canvas names the Markdown file and the two steps: save, then open a pull request. On the homepage, the hero, diagram, and feature strip stay locked. Change those design parts with **Edit template** in the Site Editor.
 3. Click **Save**. Saving writes the Markdown file. It does not create the pull request yet.
 4. To add a page, create it in the editor, set its parent if it belongs in a folder, and publish it. The plugin writes a new `.md` file named from the slug, with YAML `title` and `order`, in the folder of the parent page.
 5. In the Playground bar at the bottom of the browser, click **Export**, then **Export to GitHub**. Connect GitHub if asked. The form is already filled in: leave the paths and options as they are, edit the commit message if you want, then click **Create pull request**.

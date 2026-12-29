@@ -137,7 +137,7 @@ $edit = array(
 		),
 		array(
 			'step' => 'runPHP',
-			'code' => '<?php require "/wordpress/wp-load.php"; try { if ( is_readable( "/site-plugins.json" ) ) { $config = json_decode( (string) file_get_contents( "/site-plugins.json" ), true ); if ( is_array( $config ) && ! empty( $config["plugins"] ) ) { foreach ( $config["plugins"] as $plugin ) { if ( empty( $plugin["options"] ) || ! is_array( $plugin["options"] ) ) { continue; } foreach ( $plugin["options"] as $option => $value ) { update_option( (string) $option, $value ); } } } } update_option( "blogname", ' . var_export( $title, true ) . ' ); update_option( "permalink_structure", "/%postname%/" ); docs_md_import(); if ( function_exists( "docs_md_mirror_theme_export_copy" ) ) { docs_md_mirror_theme_export_copy( get_stylesheet_directory() ); }' . $disable_welcome . ' flush_rewrite_rules(); } catch ( Throwable $e ) { echo "Edit setup failed: " . $e->getMessage(); throw $e; }',
+			'code' => '<?php require "/wordpress/wp-load.php"; try { if ( is_readable( "/site-plugins.json" ) ) { $config = json_decode( (string) file_get_contents( "/site-plugins.json" ), true ); if ( is_array( $config ) && ! empty( $config["plugins"] ) ) { foreach ( $config["plugins"] as $plugin ) { if ( empty( $plugin["options"] ) || ! is_array( $plugin["options"] ) ) { continue; } foreach ( $plugin["options"] as $option => $value ) { update_option( (string) $option, $value ); } } } } update_option( "blogname", ' . var_export( $title, true ) . ' ); update_option( "permalink_structure", "/%postname%/" ); docs_md_import(); if ( function_exists( "docs_md_mirror_theme_export_copy" ) ) { docs_md_mirror_theme_export_copy( get_stylesheet_directory() ); } if ( function_exists( "docs_md_enable_template_locked_editor" ) ) { docs_md_enable_template_locked_editor(); }' . $disable_welcome . ' flush_rewrite_rules(); } catch ( Throwable $e ) { echo "Edit setup failed: " . $e->getMessage(); throw $e; }',
 		),
 	),
 );
@@ -189,31 +189,6 @@ $serve = array(
 	),
 );
 
-$preview = $edit;
-$preview['landingPage'] = '/';
-$preview['login']       = false;
-$preview['steps']       = array_values(
-	array_filter(
-		$preview['steps'],
-		static function ( $step ) {
-			$slug = $step['pluginData']['slug'] ?? '';
-			return 'create-block-theme' !== $slug;
-		}
-	)
-);
-foreach ( $preview['steps'] as $index => $step ) {
-	if ( ( $step['step'] ?? '' ) !== 'defineWpConfigConsts' ) {
-		continue;
-	}
-	$preview['steps'][ $index ]['consts']['WP_DEBUG']         = false;
-	$preview['steps'][ $index ]['consts']['WP_DEBUG_LOG']     = false;
-	$preview['steps'][ $index ]['consts']['WP_DEBUG_DISPLAY'] = false;
-}
-$last = count( $preview['steps'] ) - 1;
-if ( isset( $preview['steps'][ $last ]['code'] ) ) {
-	$preview['steps'][ $last ]['code'] = str_replace( 'Edit setup failed:', 'Preview setup failed:', $preview['steps'][ $last ]['code'] );
-}
-
 $site_plugins = json_decode( (string) file_get_contents( $kit . '/site-plugins.json' ), true );
 $plugin_steps = array();
 if ( is_array( $site_plugins ) && ! empty( $site_plugins['plugins'] ) ) {
@@ -248,6 +223,33 @@ foreach ( $edit['steps'] as $index => $step ) {
 	}
 }
 array_splice( $edit['steps'], $insert_at, 0, $plugin_steps );
+
+// Preview is the published frontend: same theme, templates, and site plugins,
+// without the editor plugin or a login.
+$preview = $edit;
+$preview['landingPage'] = '/';
+$preview['login']       = false;
+$preview['steps']       = array_values(
+	array_filter(
+		$preview['steps'],
+		static function ( $step ) {
+			$slug = $step['pluginData']['slug'] ?? '';
+			return 'create-block-theme' !== $slug;
+		}
+	)
+);
+foreach ( $preview['steps'] as $index => $step ) {
+	if ( ( $step['step'] ?? '' ) !== 'defineWpConfigConsts' ) {
+		continue;
+	}
+	$preview['steps'][ $index ]['consts']['WP_DEBUG']         = false;
+	$preview['steps'][ $index ]['consts']['WP_DEBUG_LOG']     = false;
+	$preview['steps'][ $index ]['consts']['WP_DEBUG_DISPLAY'] = false;
+}
+$last = count( $preview['steps'] ) - 1;
+if ( isset( $preview['steps'][ $last ]['code'] ) ) {
+	$preview['steps'][ $last ]['code'] = str_replace( 'Edit setup failed:', 'Preview setup failed:', $preview['steps'][ $last ]['code'] );
+}
 
 $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 if ( ! is_dir( $blueprint_dir ) ) {

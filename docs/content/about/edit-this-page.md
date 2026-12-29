@@ -10,7 +10,7 @@ Every published page has **Edit this page** in the header and again at the botto
 
 1. Click **Edit this page**.
 2. If Playground asks, allow the blueprint and sign in to GitHub.
-3. Edit the page in the block editor. The guide above the canvas names the Markdown file, for example `docs/guides/writing/focus-mode.md`.
+3. Edit the page in the block editor. The canvas shows the page inside its template, with the header, sidebar, and footer locked around the content. The guide above the canvas names the Markdown file, for example `docs/guides/writing/focus-mode.md`.
 4. Click **Save**. The guide confirms that the Markdown file is updated. Saving does not create a pull request yet.
 
 ![Focus mode open in the Playground block editor.](../assets/playground-page-editor.png)

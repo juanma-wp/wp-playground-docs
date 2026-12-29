@@ -91,6 +91,7 @@ function docs_md_render_propose_page() {
 			<li>Click <strong>Create pull request</strong>.</li>
 		</ol>
 		<p>The pull request can contain <code><?php echo esc_html( docs_md_site_config_value( 'contentDir' ) ); ?>/</code> and <code><?php echo esc_html( docs_md_site_config_value( 'themeDir' ) ); ?>/</code>. After Playground finishes, open the pull request link it shows.</p>
+		<p>The block editor shows each page inside its template. The header, sidebar, footer, and landing design stay locked. Edit those design parts in the Site Editor with <strong>Edit template</strong>. Saving there writes the theme files through Create Block Theme, and the same Export to GitHub step opens the pull request.</p>
 	</div>
 	<?php
 }
@@ -158,13 +159,13 @@ function docs_md_enqueue_editor_guide() {
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.css',
 		array(),
-		'0.1.5'
+		'0.1.7'
 	);
 	wp_enqueue_script(
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.js',
 		array( 'wp-data', 'wp-editor' ),
-		'0.1.5',
+		'0.1.7',
 		true
 	);
 	wp_enqueue_script(
@@ -174,16 +175,20 @@ function docs_md_enqueue_editor_guide() {
 		'0.1.4',
 		true
 	);
+	$is_landing = $post_id && function_exists( 'docs_md_page_uses_landing_template' ) && docs_md_page_uses_landing_template( $post_id );
 	wp_localize_script(
 		'docs-md-editor-guide',
 		'docsMdEditorGuide',
 		array(
-			'path'       => $path,
-			'restRoot'   => esc_url_raw( rest_url() ),
-			'nonce'      => wp_create_nonce( 'wp_rest' ),
-			'siteEditor' => $site_editor,
-			'themeDir'   => docs_md_site_config_value( 'themeDir' ),
-			'contentDir' => $post_id ? docs_md_page_section( $post_id )['contentDir'] : docs_md_site_config_value( 'contentDir' ),
+			'path'          => $path,
+			'restRoot'      => esc_url_raw( rest_url() ),
+			'nonce'         => wp_create_nonce( 'wp_rest' ),
+			'siteEditor'    => $site_editor,
+			'themeDir'      => docs_md_site_config_value( 'themeDir' ),
+			'contentDir'    => $post_id ? docs_md_page_section( $post_id )['contentDir'] : docs_md_site_config_value( 'contentDir' ),
+			'isLanding'     => $is_landing,
+			'template'      => $post_id ? (string) get_page_template_slug( $post_id ) : '',
+			'siteEditorUrl' => $post_id && function_exists( 'docs_md_page_template_editor_url' ) ? docs_md_page_template_editor_url( $post_id ) : admin_url( 'site-editor.php' ),
 		)
 	);
 }
