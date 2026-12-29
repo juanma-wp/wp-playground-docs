@@ -1,37 +1,500 @@
 <!-- wp:template-part {"slug":"header","tagName":"header"} /-->
 
-<!-- wp:html -->
-<main class="kit-landing">
-  <section class="kit-hero">
-    <p class="kit-kicker">Playground Docs Kit</p>
-    <h1>Markdown in your repo, WordPress as the editor and renderer, pull requests from the block editor, and static output anywhere.</h1>
-    <div class="kit-actions">
-      <a class="kit-button kit-button-primary" href="/docs/quickstart/">Add to your project</a>
-      <a class="kit-button" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/docs/blueprints/edit.json">Try in Playground</a>
-    </div>
-  </section>
-  <ol class="kit-steps">
-    <li><strong>Write Markdown</strong><span>Pages stay files in the repository.</span></li>
-    <li><strong>Edit in WordPress</strong><span>The block editor opens the page.</span></li>
-    <li><strong>Save Markdown</strong><span>Saving writes the file back.</span></li>
-    <li><strong>Open a pull request</strong><span>Playground export proposes the change.</span></li>
-  </ol>
-  <section class="kit-features">
-    <article><h2>Docs, landing, blog</h2><p>One config can publish a handbook, a landing page, guides, and search.</p></article>
-    <article><h2>Static anywhere</h2><p>The export is plain HTML with relative URLs.</p></article>
-    <article><h2>Same edit loop</h2><p>Every page keeps the Markdown pull request flow.</p></article>
-  </section>
-  <section class="kit-gallery">
-    <h2>Templates</h2>
-    <div class="kit-cards">
-      <a href="/blog/docs-only/"><strong>Docs only</strong><span>The Lumen Desk handbook at the site root.</span></a>
-      <a href="/blog/landing-docs/"><strong>Landing and docs</strong><span>A landing page plus documentation.</span></a>
-      <a href="/blog/landing-only/"><strong>Landing only</strong><span>A single landing page.</span></a>
-      <a href="/blog/mini-blog/"><strong>Mini blog</strong><span>A short landing page and guides.</span></a>
-      <a href="/blog/project-site/"><strong>Project site</strong><span>Landing, docs, guides, and search.</span></a>
-    </div>
-  </section>
+<!-- wp:group {"layout":{"type":"default"},"tagName":"main","className":"kit-landing is-flush"} -->
+<main class="wp-block-group kit-landing is-flush">
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-hero"} -->
+<section class="wp-block-group kit-row kit-hero">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-hero-copy"} -->
+<div class="wp-block-group is-style-kit-cell kit-hero-copy">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">## A drop-in docs/ folder</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":1,"fontSize":"display"} -->
+<h1 class="wp-block-heading has-display-font-size">Write docs in Git. <mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-primary-color">Edit them in WordPress.</mark></h1>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted","fontSize":"lead","className":"kit-lead"} -->
+<p class="kit-lead has-muted-color has-text-color has-lead-font-size">Markdown in your repo stays the source of truth. Anyone can edit a page in the block editor, propose a pull request, and publish static HTML to any host.</p>
+<!-- /wp:paragraph -->
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/docs/quickstart/">Add to your project</a></div>
+<!-- /wp:button -->
+<!-- wp:button {"className":"is-style-outline"} -->
+<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/wp-playground-docs/main/docs/blueprints/edit.json">Try in Playground</a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-hero-diagram","backgroundColor":"ink","textColor":"on-ink"} -->
+<div class="wp-block-group kit-hero-diagram has-on-ink-color has-text-color has-ink-background-color has-background">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node"} -->
+<div class="wp-block-group kit-node">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node-head"} -->
+<div class="wp-block-group kit-node-head">
+<!-- wp:paragraph -->
+<p><strong>01</strong> Markdown</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"textColor":"ink-muted"} -->
+<p class="has-ink-muted-color has-text-color">docs/install.md</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:code -->
+<pre class="wp-block-code"><code>---
+title: Installation
+---
+
+## Requirements
+You need Node 18.</code></pre>
+<!-- /wp:code -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node"} -->
+<div class="wp-block-group kit-node">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node-head"} -->
+<div class="wp-block-group kit-node-head">
+<!-- wp:paragraph -->
+<p><strong>02</strong> WordPress block editor</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"textColor":"ink-muted"} -->
+<p class="has-ink-muted-color has-text-color">Playground</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-editor"} -->
+<div class="wp-block-group kit-editor">
+<!-- wp:paragraph {"className":"kit-editor-h"} -->
+<p class="kit-editor-h">Requirements</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"kit-editor-sel"} -->
+<p class="kit-editor-sel">You need Node 22.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node"} -->
+<div class="wp-block-group kit-node">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node-head"} -->
+<div class="wp-block-group kit-node-head">
+<!-- wp:paragraph -->
+<p><strong>03</strong> Pull request</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"textColor":"ink-muted"} -->
+<p class="has-ink-muted-color has-text-color">+1 −1</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:code {"className":"kit-diff"} -->
+<pre class="wp-block-code kit-diff"><code>- You need Node 18.
++ You need Node 22.</code></pre>
+<!-- /wp:code -->
+</div>
+<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-facts"} -->
+<section class="wp-block-group kit-row kit-facts">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-fact"} -->
+<div class="wp-block-group is-style-kit-cell kit-fact">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"muted"} -->
+<p class="is-style-kit-eyebrow has-muted-color has-text-color">source</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Plain Markdown files</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-fact"} -->
+<div class="wp-block-group is-style-kit-cell kit-fact">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"muted"} -->
+<p class="is-style-kit-eyebrow has-muted-color has-text-color">editor</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>WordPress in Playground</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-fact"} -->
+<div class="wp-block-group is-style-kit-cell kit-fact">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"muted"} -->
+<p class="is-style-kit-eyebrow has-muted-color has-text-color">review</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>GitHub pull requests</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-fact"} -->
+<div class="wp-block-group is-style-kit-cell kit-fact">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"muted"} -->
+<p class="is-style-kit-eyebrow has-muted-color has-text-color">output</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Static HTML, any host</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-head"} -->
+<section class="wp-block-group kit-row kit-head">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-head-title"} -->
+<div class="wp-block-group is-style-kit-cell kit-head-title">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">// how it works</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"fontSize":"headline"} -->
+<h2 class="wp-block-heading has-headline-font-size">One loop, from file to live site.</h2>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-head-copy"} -->
+<div class="wp-block-group is-style-kit-cell kit-head-copy">
+<!-- wp:paragraph {"textColor":"muted","fontSize":"lead"} -->
+<p class="has-muted-color has-text-color has-lead-font-size">Writers get a visual editor. Maintainers keep review, history and CI. Nothing lives only in a database.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-steps"} -->
+<section class="wp-block-group kit-row kit-steps">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-step"} -->
+<div class="wp-block-group is-style-kit-cell kit-step">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">01 / write</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Write Markdown</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">Pages stay files in the repository. Folders become the site hierarchy.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"kit-step-code"} -->
+<p class="kit-step-code"><code>docs/content/</code></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-step"} -->
+<div class="wp-block-group is-style-kit-cell kit-step">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">02 / edit</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Edit in WordPress</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">Edit this page opens the block editor in Playground. Saving writes the Markdown back.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"kit-step-code"} -->
+<p class="kit-step-code"><code>wp-admin/post.php</code></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-step"} -->
+<div class="wp-block-group is-style-kit-cell kit-step">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">03 / propose</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Open a pull request</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">Playground exports only the changed content and theme files for review.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"kit-step-code"} -->
+<p class="kit-step-code"><code>git diff --stat</code></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-step"} -->
+<div class="wp-block-group is-style-kit-cell kit-step">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">04 / publish</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Publish static HTML</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">CI renders the site with WordPress and exports plain HTML with relative URLs.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"kit-step-code"} -->
+<p class="kit-step-code"><code>docs/output/site</code></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-return"} -->
+<section class="wp-block-group kit-row kit-return">
+<!-- wp:paragraph -->
+<p>Merged changes flow back into the repository, and the next build starts from them.</p>
+<!-- /wp:paragraph -->
+</section>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-head"} -->
+<section class="wp-block-group kit-row kit-head">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-head-title"} -->
+<div class="wp-block-group is-style-kit-cell kit-head-title">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">// what's inside</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"fontSize":"headline"} -->
+<h2 class="wp-block-heading has-headline-font-size">A whole project site in one folder.</h2>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-head-copy"} -->
+<div class="wp-block-group is-style-kit-cell kit-head-copy">
+<!-- wp:paragraph {"textColor":"muted","fontSize":"lead"} -->
+<p class="has-muted-color has-text-color has-lead-font-size">Copy docs/ into any repository. One config file decides what gets published and where.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-features"} -->
+<section class="wp-block-group kit-row kit-features">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-config","backgroundColor":"ink","textColor":"on-ink"} -->
+<div class="wp-block-group kit-config has-on-ink-color has-text-color has-ink-background-color has-background">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-node-head"} -->
+<div class="wp-block-group kit-node-head">
+<!-- wp:paragraph -->
+<p><strong>docs-site.json</strong></p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"textColor":"ink-muted"} -->
+<p class="has-ink-muted-color has-text-color">config</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:code -->
+<pre class="wp-block-code"><code>{
+  "repository": "you/project",
+  "branch": "main",
+  "siteTitle": "My Project",
+  "sections": [
+    { "type": "landing", "path": "/" },
+    { "type": "docs", "path": "/docs/" },
+    { "type": "blog", "path": "/blog/" }
+  ]
+}</code></pre>
+<!-- /wp:code -->
+<!-- wp:paragraph {"className":"is-style-kit-arrow"} -->
+<p class="is-style-kit-arrow"><a href="/docs/docs-site-json/">Read the config reference</a></p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-feature-grid"} -->
+<div class="wp-block-group kit-feature-grid">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-feature"} -->
+<div class="wp-block-group is-style-kit-cell kit-feature">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">[sections]</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Docs, landing, blog</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">Publish a handbook, a landing page, guides and search from one config.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-feature"} -->
+<div class="wp-block-group is-style-kit-cell kit-feature">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">[static]</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Host it anywhere</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">The export is plain HTML. Use GitHub Pages or any static host.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-feature"} -->
+<div class="wp-block-group is-style-kit-cell kit-feature">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">[theme]</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Editable design</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">Site Editor changes are written back into the theme files.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-feature"} -->
+<div class="wp-block-group is-style-kit-cell kit-feature">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">[search]</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Docs essentials</h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">Cmd+K search, sidebar navigation, breadcrumbs and a table of contents.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"anchor":"templates","className":"kit-gallery"} -->
+<div id="templates" class="wp-block-group kit-gallery">
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-head"} -->
+<section class="wp-block-group kit-row kit-head">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-head-title"} -->
+<div class="wp-block-group is-style-kit-cell kit-head-title">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"primary"} -->
+<p class="is-style-kit-eyebrow has-primary-color has-text-color">// templates</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"fontSize":"headline"} -->
+<h2 class="wp-block-heading has-headline-font-size">Start from a working site.</h2>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-head-copy"} -->
+<div class="wp-block-group is-style-kit-cell kit-head-copy">
+<!-- wp:paragraph {"textColor":"muted","fontSize":"lead"} -->
+<p class="has-muted-color has-text-color has-lead-font-size">Each template ships with its own config and sample content. Open one to try the live build.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-cards"} -->
+<section class="wp-block-group kit-row kit-cards">
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-card"} -->
+<div class="wp-block-group is-style-kit-cell kit-card">
+<!-- wp:paragraph {"className":"kit-wire kit-wire-docs-only"} -->
+<p class="kit-wire kit-wire-docs-only">/</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading"><a href="/blog/docs-only/">Docs only</a></h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">The Lumen Desk handbook, published at the site root.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"is-style-kit-arrow kit-card-cta","textColor":"primary"} -->
+<p class="is-style-kit-arrow kit-card-cta has-primary-color has-text-color">View live demo</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-card"} -->
+<div class="wp-block-group is-style-kit-cell kit-card">
+<!-- wp:paragraph {"className":"kit-wire kit-wire-landing-docs"} -->
+<p class="kit-wire kit-wire-landing-docs">/  /docs/</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading"><a href="/blog/landing-docs/">Landing and docs</a></h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">A front page for the pitch and a handbook behind it.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"is-style-kit-arrow kit-card-cta","textColor":"primary"} -->
+<p class="is-style-kit-arrow kit-card-cta has-primary-color has-text-color">View live demo</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-card"} -->
+<div class="wp-block-group is-style-kit-cell kit-card">
+<!-- wp:paragraph {"className":"kit-wire kit-wire-landing-only"} -->
+<p class="kit-wire kit-wire-landing-only">/</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading"><a href="/blog/landing-only/">Landing only</a></h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">A single page for a small project.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"is-style-kit-arrow kit-card-cta","textColor":"primary"} -->
+<p class="is-style-kit-arrow kit-card-cta has-primary-color has-text-color">View live demo</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-card kit-card-wide"} -->
+<div class="wp-block-group is-style-kit-cell kit-card kit-card-wide">
+<!-- wp:paragraph {"className":"kit-wire kit-wire-mini-blog"} -->
+<p class="kit-wire kit-wire-mini-blog">/  /blog/</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading"><a href="/blog/mini-blog/">Mini blog</a></h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">A short landing page plus a set of guides.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"is-style-kit-arrow kit-card-cta","textColor":"primary"} -->
+<p class="is-style-kit-arrow kit-card-cta has-primary-color has-text-color">View live demo</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-cell kit-card kit-card-wide"} -->
+<div class="wp-block-group is-style-kit-cell kit-card kit-card-wide">
+<!-- wp:paragraph {"className":"kit-wire kit-wire-project-site"} -->
+<p class="kit-wire kit-wire-project-site">/  /docs/  /blog/  /search/</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading"><a href="/blog/project-site/">Project site</a></h3>
+<!-- /wp:heading -->
+<!-- wp:paragraph {"textColor":"muted"} -->
+<p class="has-muted-color has-text-color">The full setup: landing, docs, guides and search.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"is-style-kit-arrow kit-card-cta","textColor":"primary"} -->
+<p class="is-style-kit-arrow kit-card-cta has-primary-color has-text-color">View live demo</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"tagName":"section","className":"kit-row kit-cta","backgroundColor":"primary","textColor":"surface"} -->
+<section class="wp-block-group kit-row kit-cta has-surface-color has-text-color has-primary-background-color has-background">
+<!-- wp:group {"layout":{"type":"default"},"className":"kit-cta-copy"} -->
+<div class="wp-block-group kit-cta-copy">
+<!-- wp:paragraph {"className":"is-style-kit-eyebrow","textColor":"lime"} -->
+<p class="is-style-kit-eyebrow has-lime-color has-text-color">$ get started</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"fontSize":"headline"} -->
+<h2 class="wp-block-heading has-headline-font-size">Put your docs where your code lives.</h2>
+<!-- /wp:heading -->
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button {"className":"kit-btn-lime"} -->
+<div class="wp-block-button kit-btn-lime"><a class="wp-block-button__link wp-element-button" href="/docs/quickstart/">Follow the quickstart</a></div>
+<!-- /wp:button -->
+<!-- wp:button {"className":"kit-btn-ghost"} -->
+<div class="wp-block-button kit-btn-ghost"><a class="wp-block-button__link wp-element-button" href="https://github.com/juanma-wp/wp-playground-docs">View on GitHub</a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"layout":{"type":"default"},"className":"is-style-kit-terminal"} -->
+<div class="wp-block-group is-style-kit-terminal">
+<!-- wp:paragraph {"className":"kit-term-bar"} -->
+<p class="kit-term-bar">~/my-project</p>
+<!-- /wp:paragraph -->
+<!-- wp:code -->
+<pre class="wp-block-code"><code># 1. Copy the kit into docs/
+# 2. Edit docs/docs-site.json
+php docs/scripts/generate-blueprints.php
+
+# 3. Build the static site
+bash docs/scripts/build-static-site.sh</code></pre>
+<!-- /wp:code -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->
 </main>
-<!-- /wp:html -->
+<!-- /wp:group -->
 
 <!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->

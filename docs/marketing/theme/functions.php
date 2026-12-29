@@ -168,15 +168,15 @@ add_action( 'wp_enqueue_scripts', 'playground_docs_enqueue_assets' );
 function playground_docs_enqueue_assets() {
 	wp_enqueue_style(
 		'playground-docs',
-		get_template_directory_uri() . '/assets/docs.css',
+		get_template_directory_uri() . '/style.css',
 		array(),
-		'0.1.3'
+		'1.0.0'
 	);
 	wp_enqueue_script(
 		'playground-docs-nav',
 		get_template_directory_uri() . '/assets/nav.js',
 		array(),
-		'0.1.3',
+		'1.0.0',
 		true
 	);
 }
@@ -225,7 +225,10 @@ function playground_docs_edit_url( $markdown_path ) {
 
 add_filter( 'render_block', 'playground_docs_header_docs_link', 16, 2 );
 /**
- * Add a Docs link on sites that publish documentation under a prefix.
+ * Point header section links at the paths in docs-site.json.
+ *
+ * The static export does not run this file, so cleanup-static-site.php
+ * rewrites the same links to relative URLs after StillPress finishes.
  *
  * @param string $content Block HTML.
  * @param array  $block   Parsed block.
@@ -235,12 +238,27 @@ function playground_docs_header_docs_link( $content, $block ) {
 	if ( false === strpos( $content, 'docs-header-tools' ) || ! function_exists( 'docs_md_section_by_type' ) ) {
 		return $content;
 	}
-	$docs = docs_md_section_by_type( 'docs' );
-	if ( ! $docs || '/' === $docs['path'] || false !== strpos( $content, 'docs-section-link' ) ) {
-		return $content;
+
+	$labels = array(
+		'docs' => 'Docs',
+		'blog' => 'Templates',
+	);
+	foreach ( $labels as $type => $label ) {
+		$section = docs_md_section_by_type( $type );
+		$pattern = '#<a class="docs-section-link"(?: data-docs-section="' . preg_quote( $type, '#' ) . '")? href="[^"]*">' . preg_quote( $label, '#' ) . '</a>#';
+		if ( ! $section ) {
+			$content = preg_replace( $pattern, '', $content );
+			continue;
+		}
+		$link = '<a class="docs-section-link" data-docs-section="' . esc_attr( $type ) . '" href="' . esc_url( home_url( $section['path'] ) ) . '">' . esc_html( $label ) . '</a>';
+		if ( preg_match( $pattern, $content ) ) {
+			$content = preg_replace( $pattern, $link, $content, 1 );
+		} elseif ( 'docs' === $type && '/' !== $section['path'] ) {
+			$content = preg_replace( '#(<div class="docs-header-tools">)#', '$1' . $link, $content, 1 );
+		}
 	}
-	$link = '<a class="docs-section-link" href="' . esc_url( home_url( $docs['path'] ) ) . '">Docs</a>';
-	return preg_replace( '#(<div class="docs-header-tools">)#', '$1' . $link, $content, 1 );
+
+	return $content;
 }
 
 // Pagefind tags are injected by scripts/cleanup-static-site.php after the
@@ -264,4 +282,32 @@ function playground_docs_relative_root() {
 		return str_repeat( '../', $depth );
 	}
 	return str_repeat( '../', max( 0, $depth - 1 ) );
+}
+
+/**
+ * Playground Docs Kit additions.
+ *
+ * The static build switches themes after WordPress has loaded, so this file
+ * does not run during export. Templates, parts and style.css must therefore
+ * work without it.
+ */
+add_action( 'after_setup_theme', 'playground_docs_kit_setup' );
+function playground_docs_kit_setup() {
+	add_editor_style( 'style.css' );
+}
+
+add_action( 'init', 'playground_docs_kit_register' );
+function playground_docs_kit_register() {
+	register_block_pattern_category( 'playground-docs-kit', array( 'label' => 'Playground Docs Kit' ) );
+
+	$styles = array(
+		array( 'core/group', 'kit-cell', 'Ruled cell' ),
+		array( 'core/group', 'kit-terminal', 'Terminal panel' ),
+		array( 'core/paragraph', 'kit-eyebrow', 'Mono eyebrow' ),
+		array( 'core/paragraph', 'kit-arrow', 'Arrow link' ),
+		array( 'core/list', 'kit-links', 'Plain link list' ),
+	);
+	foreach ( $styles as $style ) {
+		register_block_style( $style[0], array( 'name' => $style[1], 'label' => $style[2] ) );
+	}
 }
