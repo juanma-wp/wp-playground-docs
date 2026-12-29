@@ -3,14 +3,32 @@
 	"branch": "main",
 	"kitDir": "docs",
 	"contentDir": "docs/content",
-	"themeDir": "docs/theme",
+	"themeDir": "docs/marketing/theme",
 	"playgroundContentRoot": "/site/docs",
-	"playgroundThemeRoot": "/docs/theme",
+	"playgroundThemeRoot": "/site/theme",
 	"siteTitle": "Playground Docs Kit",
 	"pagesBasePath": "/",
 	"sections": [
-		{"id": "landing", "type": "landing", "path": "/", "contentDir": "docs/marketing/landing", "playgroundRoot": "/site/landing"},
-		{"id": "docs", "type": "docs", "path": "/docs/", "contentDir": "docs/marketing/docs", "playgroundRoot": "/site/docs"},
-		{"id": "blog", "type": "blog", "path": "/blog/", "contentDir": "docs/marketing/blog", "playgroundRoot": "/site/blog"}
+		{
+			"id": "landing",
+			"type": "landing",
+			"path": "/",
+			"contentDir": "docs/marketing/landing",
+			"playgroundRoot": "/site/landing"
+		},
+		{
+			"id": "docs",
+			"type": "docs",
+			"path": "/docs/",
+			"contentDir": "docs/marketing/docs",
+			"playgroundRoot": "/site/docs"
+		},
+		{
+			"id": "blog",
+			"type": "blog",
+			"path": "/blog/",
+			"contentDir": "docs/marketing/blog",
+			"playgroundRoot": "/site/blog"
+		}
 	]
 }

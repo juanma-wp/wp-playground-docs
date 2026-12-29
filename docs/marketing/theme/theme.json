@@ -1,0 +1,95 @@
+{
+	"$schema": "https://schemas.wp.org/wp/6.8/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"layout": {
+			"contentSize": "46rem",
+			"wideSize": "72rem"
+		},
+		"color": {
+			"palette": [
+				{
+					"slug": "base",
+					"color": "#f7f4ee",
+					"name": "Base"
+				},
+				{
+					"slug": "contrast",
+					"color": "#1c1917",
+					"name": "Contrast"
+				},
+				{
+					"slug": "accent",
+					"color": "#0f6e56",
+					"name": "Accent"
+				},
+				{
+					"slug": "muted",
+					"color": "#57534e",
+					"name": "Muted"
+				}
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{
+					"fontFamily": "ui-sans-serif, system-ui, sans-serif",
+					"slug": "body",
+					"name": "Body"
+				},
+				{
+					"fontFamily": "ui-monospace, SFMono-Regular, Menlo, monospace",
+					"slug": "mono",
+					"name": "Mono"
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "var(--wp--preset--color--base)",
+			"text": "var(--wp--preset--color--contrast)"
+		},
+		"typography": {
+			"fontFamily": "var(--wp--preset--font-family--body)",
+			"lineHeight": "1.65"
+		},
+		"elements": {
+			"link": {
+				"color": {
+					"text": "var(--wp--preset--color--accent)"
+				}
+			}
+		}
+	},
+	"customTemplates": [
+		{
+			"name": "landing",
+			"title": "Landing",
+			"postTypes": [ "page" ]
+		},
+		{
+			"name": "blog",
+			"title": "Blog",
+			"postTypes": [ "page" ]
+		},
+		{
+			"name": "search",
+			"title": "Search",
+			"postTypes": [ "page" ]
+		}
+	],
+	"templateParts": [
+		{
+			"name": "header",
+			"title": "Header",
+			"area": "header"
+		},
+		{
+			"name": "footer",
+			"title": "Footer",
+			"area": "footer"
+		}
+	]
+}

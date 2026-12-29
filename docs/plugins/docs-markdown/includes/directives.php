@@ -250,9 +250,9 @@ function docs_md_demo_directive_to_block( array $directive ) {
 	}
 	$html  = '<div class="docs-demo">';
 	$html .= '<iframe class="docs-demo-frame" src="' . esc_url( $src ) . '" title="Live demo" loading="lazy"></iframe>';
-	$html .= '<p class="docs-demo-links"><a href="' . esc_url( $open ) . '">Open full demo</a>';
+	$html .= '<p class="docs-demo-links"><a class="docs-demo-button" href="' . esc_url( $open ) . '">Open full demo</a>';
 	if ( '' !== $edit ) {
-		$html .= ' <a href="' . esc_url( $edit ) . '">Edit in Playground</a>';
+		$html .= ' <a class="docs-demo-button" href="' . esc_url( $edit ) . '">Edit in Playground</a>';
 	}
 	$html .= '</p></div>';
 	return array(
