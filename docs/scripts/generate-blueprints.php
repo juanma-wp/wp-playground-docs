@@ -44,13 +44,17 @@ if ( ! $sections ) {
 
 $repository = getenv( 'GITHUB_REPOSITORY' ) ?: ( $config['repository'] ?? '' );
 $branch     = getenv( 'DOCS_SITE_BRANCH' ) ?: ( $config['branch'] ?? 'main' );
+$ref        = getenv( 'DOCS_SITE_REF' ) ?: $branch;
+$ref_is_sha = (bool) preg_match( '/^[0-9a-f]{7,40}$/', $ref );
 $content    = $config['playgroundContentRoot'] ?? '/docs/content';
 $theme      = $config['playgroundThemeRoot'] ?? '/docs/theme';
 $kit_dir    = trim( (string) ( $config['kitDir'] ?? 'docs' ), '/' );
 $title      = $config['siteTitle'] ?? 'Documentation';
 $repo_url   = 'https://github.com/' . $repository;
-$zip_name   = basename( $repository ) . '-' . $branch;
-$raw        = 'https://raw.githubusercontent.com/' . $repository . '/' . $branch;
+$zip_name   = basename( $repository ) . '-' . $ref;
+$raw        = 'https://raw.githubusercontent.com/' . $repository . '/' . $ref;
+$zip_url    = $ref_is_sha ? $repo_url . '/archive/' . $ref . '.zip' : $repo_url . '/archive/refs/heads/' . $ref . '.zip';
+$ref_type   = $ref_is_sha ? 'commit' : 'branch';
 $copy_code  = '<?php $repo = "/repo/' . $zip_name . '"; $copies = ' . var_export( $sections, true ) . '; foreach ( $copies as $copy ) { $from = $repo . "/" . $copy["from"]; $to = $copy["to"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . "/' . $config_repo_path . '" ) ) { copy( $repo . "/' . $config_repo_path . '", "/docs-site.json" ); }';
 
 $disable_welcome = ' $admin = get_user_by( "login", "admin" ); if ( $admin ) { $prefs = get_user_meta( $admin->ID, "wp_persisted_preferences", true ); if ( ! is_array( $prefs ) ) { $prefs = array(); } foreach ( array( "core", "core/edit-post", "core/edit-site" ) as $scope ) { if ( empty( $prefs[ $scope ] ) || ! is_array( $prefs[ $scope ] ) ) { $prefs[ $scope ] = array(); } $prefs[ $scope ]["welcomeGuide"] = false; $prefs[ $scope ]["welcomeGuideTemplate"] = false; } update_user_meta( $admin->ID, "wp_persisted_preferences", $prefs ); }';
@@ -79,7 +83,7 @@ $edit = array(
 			'step'          => 'unzip',
 			'zipFile'       => array(
 				'resource' => 'url',
-				'url'      => $repo_url . '/archive/refs/heads/' . $branch . '.zip',
+				'url'      => $zip_url,
 			),
 			'extractToPath' => '/repo',
 		),
@@ -92,8 +96,8 @@ $edit = array(
 			'themeData' => array(
 				'resource' => 'git:directory',
 				'url'      => $repo_url,
-				'ref'      => $branch,
-				'refType'  => 'branch',
+				'ref'      => $ref,
+				'refType'  => $ref_type,
 				'path'     => trim( (string) ( $config['themeDir'] ?? 'docs/theme' ), '/' ),
 			),
 			'options'   => array(
@@ -106,8 +110,8 @@ $edit = array(
 			'pluginData' => array(
 				'resource' => 'git:directory',
 				'url'      => $repo_url,
-				'ref'      => $branch,
-				'refType'  => 'branch',
+				'ref'      => $ref,
+				'refType'  => $ref_type,
 				'path'     => $kit_dir . '/plugins/docs-markdown',
 			),
 			'options'    => array(
@@ -185,6 +189,31 @@ $serve = array(
 	),
 );
 
+$preview = $edit;
+$preview['landingPage'] = '/';
+$preview['login']       = false;
+$preview['steps']       = array_values(
+	array_filter(
+		$preview['steps'],
+		static function ( $step ) {
+			$slug = $step['pluginData']['slug'] ?? '';
+			return 'create-block-theme' !== $slug;
+		}
+	)
+);
+foreach ( $preview['steps'] as $index => $step ) {
+	if ( ( $step['step'] ?? '' ) !== 'defineWpConfigConsts' ) {
+		continue;
+	}
+	$preview['steps'][ $index ]['consts']['WP_DEBUG']         = false;
+	$preview['steps'][ $index ]['consts']['WP_DEBUG_LOG']     = false;
+	$preview['steps'][ $index ]['consts']['WP_DEBUG_DISPLAY'] = false;
+}
+$last = count( $preview['steps'] ) - 1;
+if ( isset( $preview['steps'][ $last ]['code'] ) ) {
+	$preview['steps'][ $last ]['code'] = str_replace( 'Edit setup failed:', 'Preview setup failed:', $preview['steps'][ $last ]['code'] );
+}
+
 $site_plugins = json_decode( (string) file_get_contents( $kit . '/site-plugins.json' ), true );
 $plugin_steps = array();
 if ( is_array( $site_plugins ) && ! empty( $site_plugins['plugins'] ) ) {
@@ -227,4 +256,5 @@ if ( ! is_dir( $blueprint_dir ) ) {
 file_put_contents( $blueprint_dir . '/edit.json', json_encode( $edit, $flags ) . "\n" );
 file_put_contents( $blueprint_dir . '/build.json', json_encode( $build, $flags ) . "\n" );
 file_put_contents( $blueprint_dir . '/serve.json', json_encode( $serve, $flags ) . "\n" );
+file_put_contents( $blueprint_dir . '/preview.json', json_encode( $preview, $flags ) . "\n" );
 echo "Wrote blueprints from docs-site.json\n";

@@ -1,0 +1,57 @@
+# Copy this file to the host repository as .github/workflows/pr-preview.yml.
+# GitHub only runs workflows from the repository root.
+# Same-repository pull requests get one sticky comment with Playground links
+# to each changed page. Fork pull requests are skipped because their token is read-only.
+name: Pull request Playground preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pr-preview.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Write preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin "${{ github.event.pull_request.base.ref }}"
+          git diff --name-only "origin/${{ github.event.pull_request.base.ref }}...HEAD" > /tmp/changed-files.txt
+          head_sha="$(git rev-parse HEAD)"
+          php docs/scripts/pr-preview-pages.php docs/docs-site.json /tmp/changed-files.txt "${head_sha}" > /tmp/preview-pages.json
+          php docs/scripts/write-pr-preview-comment.php /tmp/preview-pages.json > /tmp/preview-comment.md
+          existing="$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | contains("<!-- playground-docs-pr-preview -->")) | .id' | head -n 1)"
+          if [ -n "${existing}" ]; then
+            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" -f body="$(cat /tmp/preview-comment.md)"
+          else
+            gh api --method POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" -f body="$(cat /tmp/preview-comment.md)"
+          fi
+
+  fork-preview:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Skip comments for fork pull requests
+        run: |
+          echo "Fork pull requests use a read-only token."
+          echo "The preview comment is skipped so the workflow does not need write access."

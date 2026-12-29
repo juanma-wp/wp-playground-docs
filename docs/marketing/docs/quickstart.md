@@ -8,6 +8,7 @@ order: 1
 2. Edit `docs/docs-site.json`.
 3. Run `php docs/scripts/generate-blueprints.php`.
 4. Copy `docs/workflows/pages.yml` to `.github/workflows/pages.yml`.
-5. Build with `bash docs/scripts/build-static-site.sh`.
+5. Copy `docs/workflows/pr-preview.yml` to `.github/workflows/pr-preview.yml` if pull requests should comment with Playground preview links.
+6. Build with `bash docs/scripts/build-static-site.sh`.
 
 The published folder is `docs/output/site`.

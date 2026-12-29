@@ -134,10 +134,13 @@ bash docs/scripts/roundtrip-test.sh
 | `docs/blueprints/edit.json` | Browser Playground edit session, generated from `docs-site.json` |
 | `docs/blueprints/build.json` | CLI static export, generated from `docs-site.json` |
 | `docs/blueprints/serve.json` | Local Playground server, generated from `docs-site.json` |
-| `docs/scripts/generate-blueprints.php` | Writes the three blueprints from `docs-site.json` |
+| `docs/blueprints/preview.json` | Read-only Playground preview of the frontend, generated from `docs-site.json` |
+| `docs/scripts/generate-blueprints.php` | Writes the blueprints from `docs-site.json` |
 | `docs/scripts/build-static-site.sh` | Export, cleanup, Pagefind, `.nojekyll` |
 | `docs/workflows/pages.yml` | Template workflow for a host repository |
+| `docs/workflows/pr-preview.yml` | Template workflow that comments with Playground preview links |
 | `.github/workflows/pages.yml` | Host workflow that builds and deploys Pages |
+| `.github/workflows/pr-preview.yml` | Comments on same-repository pull requests with Playground preview links |
 
 ## Round-trip fidelity
 
@@ -227,6 +230,8 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 - writes `llms.txt` and a Markdown copy beside each exported HTML page
 
 The Pages workflow writes `.nojekyll` into the artifact.
+
+Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with those links and one Edit in Playground link. Fork pull requests are skipped. See the marketing docs page on pull request previews.
 
 `actions/configure-pages` runs with `enablement: true`. The default workflow token often cannot create a Pages site. That step is allowed to fail so the static build still runs. The deploy step still needs Pages to be enabled with source **GitHub Actions**.
 
