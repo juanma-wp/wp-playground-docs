@@ -322,6 +322,44 @@
 		}).catch(function () {});
 	}
 
+	function markSidebar() {
+		if (siteEditor || !window.wp || !wp.data || !wp.data.select('core/editor')) {
+			return;
+		}
+		var iframe = document.querySelector('iframe[name="editor-canvas"]');
+		var doc = iframe && iframe.contentDocument;
+		if (!doc) {
+			return;
+		}
+		var title = wp.data.select('core/editor').getEditedPostAttribute('title') || '';
+		var links = doc.querySelectorAll('.docs-sidebar .wp-block-page-list a');
+		if (!links.length) {
+			return;
+		}
+		links.forEach(function (link) {
+			var item = link.parentElement;
+			if (!item) {
+				return;
+			}
+			item.classList.remove('current-menu-item', 'current-menu-ancestor');
+		});
+		links.forEach(function (link) {
+			if ((link.textContent || '').trim() !== title.trim()) {
+				return;
+			}
+			var item = link.parentElement;
+			if (!item) {
+				return;
+			}
+			item.classList.add('current-menu-item');
+			var parent = item.parentElement ? item.parentElement.closest('li') : null;
+			while (parent) {
+				parent.classList.add('current-menu-ancestor');
+				parent = parent.parentElement ? parent.parentElement.closest('li') : null;
+			}
+		});
+	}
+
 	function start() {
 		if (!window.wp || !wp.data) {
 			return;
@@ -329,9 +367,11 @@
 		wp.data.subscribe(render);
 		render();
 		refreshThemeSave();
+		markSidebar();
 		window.setInterval(function () {
 			render();
 			refreshThemeSave();
+			markSidebar();
 		}, 1000);
 	}
 

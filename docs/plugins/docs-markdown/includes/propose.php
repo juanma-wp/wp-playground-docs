@@ -159,13 +159,13 @@ function docs_md_enqueue_editor_guide() {
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.css',
 		array(),
-		'0.1.6'
+		'0.1.7'
 	);
 	wp_enqueue_script(
 		'docs-md-editor-guide',
 		$base . 'editor-pr-guide.js',
 		array( 'wp-data', 'wp-editor' ),
-		'0.1.6',
+		'0.1.7',
 		true
 	);
 	wp_enqueue_script(

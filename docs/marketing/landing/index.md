@@ -2,6 +2,7 @@
 title: Playground Docs Kit
 slug: home
 template: landing
+toc: false
 cta: Add to your project
 ctaHref: /docs/quickstart/
 ---

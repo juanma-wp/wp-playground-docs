@@ -72,6 +72,7 @@ foreach ( array( 'wp-json', 'feed', 'comments', 'wp-admin' ) as $dir ) {
 }
 
 docs_cleanup_fix_code_block_pro_plugin_url( $site );
+docs_cleanup_mark_pagefind_body( $site );
 docs_cleanup_inject_search( $site );
 docs_cleanup_inject_nav( $site );
 docs_cleanup_inject_doc_chrome( $site );
@@ -569,6 +570,34 @@ function docs_cleanup_inject_nav( $site ) {
 		$tag      = '<script src="' . $root . 'wp-content/themes/playground-docs/assets/nav.js" defer></script>' . "\n";
 		$html     = str_replace( '</body>', $tag . '</body>', $html );
 		file_put_contents( $path, $html );
+	}
+}
+
+/**
+ * Mark the main content region for Pagefind.
+ *
+ * Templates omit data-pagefind-body so the block editor can validate the
+ * group markup. The static export adds the attribute back before indexing.
+ *
+ * @param string $site Site export directory.
+ */
+function docs_cleanup_mark_pagefind_body( $site ) {
+	$iterator = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $site, FilesystemIterator::SKIP_DOTS )
+	);
+	foreach ( $iterator as $item ) {
+		if ( ! $item->isFile() || 'html' !== strtolower( $item->getExtension() ) ) {
+			continue;
+		}
+		$path = $item->getPathname();
+		$html = file_get_contents( $path );
+		if ( false !== strpos( $html, 'data-pagefind-body' ) ) {
+			continue;
+		}
+		$updated = preg_replace( '/<main\b(?![^>]*data-pagefind-body)/', '<main data-pagefind-body', $html, 1 );
+		if ( is_string( $updated ) && $updated !== $html ) {
+			file_put_contents( $path, $updated );
+		}
 	}
 }
 
