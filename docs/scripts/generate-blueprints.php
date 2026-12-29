@@ -8,6 +8,7 @@
 
 $kit = dirname( __DIR__ );
 $host = dirname( $kit );
+require_once $kit . '/plugins/docs-markdown/includes/export-url.php';
 $config_path = getenv( 'DOCS_SITE_CONFIG' ) ?: ( $kit . '/docs-site.json' );
 $blueprint_dir = getenv( 'DOCS_BLUEPRINT_DIR' ) ?: ( $kit . '/blueprints' );
 $config = json_decode( (string) file_get_contents( $config_path ), true );
@@ -55,7 +56,8 @@ $zip_name   = basename( $repository ) . '-' . $ref;
 $raw        = 'https://raw.githubusercontent.com/' . $repository . '/' . $ref;
 $zip_url    = $ref_is_sha ? $repo_url . '/archive/' . $ref . '.zip' : $repo_url . '/archive/refs/heads/' . $ref . '.zip';
 $ref_type   = $ref_is_sha ? 'commit' : 'branch';
-$copy_code  = '<?php $repo = "/repo/' . $zip_name . '"; $copies = ' . var_export( $sections, true ) . '; foreach ( $copies as $copy ) { $from = $repo . "/" . $copy["from"]; $to = $copy["to"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . "/' . $config_repo_path . '" ) ) { copy( $repo . "/' . $config_repo_path . '", "/docs-site.json" ); }';
+$export_root = docs_md_export_root_from_config( $config );
+$copy_code   = '<?php $repo = "/repo/' . $zip_name . '"; $copies = ' . var_export( $sections, true ) . '; $export = ' . var_export( $export_root, true ) . '; if ( $export ) { $copies[] = array( "from" => $export, "to" => "/" . $export ); } foreach ( $copies as $copy ) { $from = $repo . "/" . $copy["from"]; $to = $copy["to"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $relative = substr( $item->getPathname(), strlen( $from ) ); if ( preg_match( "#/(output|node_modules)(/|$)#", $relative ) ) { continue; } $target = $to . $relative; if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . "/' . $config_repo_path . '" ) ) { copy( $repo . "/' . $config_repo_path . '", "/docs-site.json" ); }';
 
 $disable_welcome = ' $admin = get_user_by( "login", "admin" ); if ( $admin ) { $prefs = get_user_meta( $admin->ID, "wp_persisted_preferences", true ); if ( ! is_array( $prefs ) ) { $prefs = array(); } foreach ( array( "core", "core/edit-post", "core/edit-site" ) as $scope ) { if ( empty( $prefs[ $scope ] ) || ! is_array( $prefs[ $scope ] ) ) { $prefs[ $scope ] = array(); } $prefs[ $scope ]["welcomeGuide"] = false; $prefs[ $scope ]["welcomeGuideTemplate"] = false; } update_user_meta( $admin->ID, "wp_persisted_preferences", $prefs ); }';
 

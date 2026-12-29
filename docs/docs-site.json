@@ -4,8 +4,8 @@
 	"kitDir": "docs",
 	"contentDir": "docs/content",
 	"themeDir": "docs/marketing/theme",
-	"playgroundContentRoot": "/site/docs",
-	"playgroundThemeRoot": "/site/theme",
+	"playgroundContentRoot": "/docs/marketing/docs",
+	"playgroundThemeRoot": "/docs/marketing/theme",
 	"siteTitle": "Playground Docs Kit",
 	"pagesBasePath": "/",
 	"sections": [
@@ -14,21 +14,21 @@
 			"type": "landing",
 			"path": "/",
 			"contentDir": "docs/marketing/landing",
-			"playgroundRoot": "/site/landing"
+			"playgroundRoot": "/docs/marketing/landing"
 		},
 		{
 			"id": "docs",
 			"type": "docs",
 			"path": "/docs/",
 			"contentDir": "docs/marketing/docs",
-			"playgroundRoot": "/site/docs"
+			"playgroundRoot": "/docs/marketing/docs"
 		},
 		{
 			"id": "blog",
 			"type": "blog",
 			"path": "/blog/",
 			"contentDir": "docs/marketing/blog",
-			"playgroundRoot": "/site/blog"
+			"playgroundRoot": "/docs/marketing/blog"
 		}
 	]
 }

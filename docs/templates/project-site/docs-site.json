@@ -4,14 +4,38 @@
 	"kitDir": "docs",
 	"contentDir": "docs/templates/project-site/content",
 	"themeDir": "docs/templates/project-site/theme",
-	"playgroundContentRoot": "/site/docs",
-	"playgroundThemeRoot": "/site/theme",
+	"playgroundContentRoot": "/docs/templates/project-site/content",
+	"playgroundThemeRoot": "/docs/templates/project-site/theme",
 	"siteTitle": "Northline Key",
 	"pagesBasePath": "/",
 	"sections": [
-		{"id": "landing", "type": "landing", "path": "/", "contentDir": "docs/templates/project-site/landing", "playgroundRoot": "/site/landing"},
-		{"id": "docs", "type": "docs", "path": "/docs/", "contentDir": "docs/templates/project-site/content", "playgroundRoot": "/site/docs"},
-		{"id": "blog", "type": "blog", "path": "/blog/", "contentDir": "docs/templates/project-site/blog", "playgroundRoot": "/site/blog"},
-		{"id": "search", "type": "search", "path": "/search/", "contentDir": "docs/templates/project-site/search", "playgroundRoot": "/site/search"}
+		{
+			"id": "landing",
+			"type": "landing",
+			"path": "/",
+			"contentDir": "docs/templates/project-site/landing",
+			"playgroundRoot": "/docs/templates/project-site/landing"
+		},
+		{
+			"id": "docs",
+			"type": "docs",
+			"path": "/docs/",
+			"contentDir": "docs/templates/project-site/content",
+			"playgroundRoot": "/docs/templates/project-site/content"
+		},
+		{
+			"id": "blog",
+			"type": "blog",
+			"path": "/blog/",
+			"contentDir": "docs/templates/project-site/blog",
+			"playgroundRoot": "/docs/templates/project-site/blog"
+		},
+		{
+			"id": "search",
+			"type": "search",
+			"path": "/search/",
+			"contentDir": "docs/templates/project-site/search",
+			"playgroundRoot": "/docs/templates/project-site/search"
+		}
 	]
 }

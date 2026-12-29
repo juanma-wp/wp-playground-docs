@@ -10,7 +10,7 @@
         {
             "step": "defineWpConfigConsts",
             "consts": {
-                "DOCS_ROOT": "/site/blog",
+                "DOCS_ROOT": "/docs/templates/mini-blog/blog",
                 "DOCS_SITE_CONFIG": "/docs-site.json"
             }
         },

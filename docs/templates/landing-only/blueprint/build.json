@@ -10,7 +10,7 @@
         {
             "step": "defineWpConfigConsts",
             "consts": {
-                "DOCS_ROOT": "/site/landing",
+                "DOCS_ROOT": "/docs/templates/landing-only/landing",
                 "DOCS_SITE_CONFIG": "/docs-site.json",
                 "WP_DEBUG": false
             }

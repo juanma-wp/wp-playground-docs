@@ -161,43 +161,11 @@ function docs_cleanup_public_path( array $section, $relative ) {
 
 function docs_cleanup_edit_url( $markdown_path ) {
 	$config = docs_cleanup_config();
-	$repo      = getenv( 'GITHUB_REPOSITORY' ) ?: ( $config['repository'] ?? '' );
-	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
-	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs/content';
-	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'docs/theme';
-	$kit_dir   = ! empty( $config['kitDir'] ) ? trim( $config['kitDir'], '/' ) : 'docs';
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
-	$params    = array(
-		'blueprint-url'              => $blueprint,
-		'storage'                    => 'temp',
-		'gh-ensure-auth'             => 'yes',
-		'ghexport-repo-url'          => 'https://github.com/' . $repo,
-		'ghexport-content-type'      => 'custom-paths',
-		'ghexport-playground-root'   => '/',
-		'ghexport-repo-root'         => '/',
-		'ghexport-pr-action'         => 'create',
-		'ghexport-commit-message'    => 'Docs: update ' . $markdown_path,
-		'ghexport-allow-include-zip' => 'no',
-		'url'                        => '/wp-admin/?docs_md_edit=' . $markdown_path,
-	);
-	$url = 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
-	$paths = array( $content, $theme_dir );
-	foreach ( docs_cleanup_sections() as $section ) {
-		$config_dir = '';
-		foreach ( ( docs_cleanup_config()['sections'] ?? array() ) as $raw ) {
-			$id = ! empty( $raw['id'] ) ? (string) $raw['id'] : (string) ( $raw['type'] ?? '' );
-			if ( $id === $section['id'] && ! empty( $raw['contentDir'] ) ) {
-				$config_dir = trim( (string) $raw['contentDir'], '/' );
-			}
-		}
-		if ( '' !== $config_dir ) {
-			$paths[] = $config_dir;
-		}
+	if ( getenv( 'GITHUB_REPOSITORY' ) ) {
+		$config['repository'] = getenv( 'GITHUB_REPOSITORY' );
 	}
-	foreach ( array_unique( $paths ) as $export_path ) {
-		$url .= '&ghexport-path=' . rawurlencode( $export_path );
-	}
-	return $url;
+	require_once dirname( __DIR__ ) . '/plugins/docs-markdown/includes/export-url.php';
+	return docs_md_github_export_url( $config, $markdown_path );
 }
 
 function docs_cleanup_html_to_markdown_path( $relative_html ) {

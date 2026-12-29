@@ -10,7 +10,7 @@
         {
             "step": "defineWpConfigConsts",
             "consts": {
-                "DOCS_ROOT": "/site/docs",
+                "DOCS_ROOT": "/docs/templates/landing-docs/content",
                 "DOCS_SITE_CONFIG": "/docs-site.json"
             }
         },

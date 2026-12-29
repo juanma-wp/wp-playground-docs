@@ -188,10 +188,9 @@ function northline_search_ui() {
  * @return string
  */
 function playground_docs_edit_url( $markdown_path ) {
-	$config  = function_exists( 'docs_md_site_config' ) ? docs_md_site_config() : array();
-	$repo    = $config['repository'] ?? '';
-	$branch  = $config['branch'] ?? 'main';
-	$kit_dir = trim( $config['kitDir'] ?? 'docs', '/' );
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
-	return 'https://playground.wordpress.net/?blueprint-url=' . rawurlencode( $blueprint ) . '&url=' . rawurlencode( '/wp-admin/?docs_md_edit=' . $markdown_path );
+	$config = function_exists( 'docs_md_site_config' ) ? docs_md_site_config() : array();
+	if ( function_exists( 'docs_md_github_export_url' ) ) {
+		return docs_md_github_export_url( $config, $markdown_path );
+	}
+	return '';
 }

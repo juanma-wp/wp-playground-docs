@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/includes/site-config.php';
+require_once __DIR__ . '/includes/export-url.php';
 
 if ( ! defined( 'DOCS_ROOT' ) ) {
 	define( 'DOCS_ROOT', docs_md_site_config_value( 'playgroundContentRoot' ) ?: '/docs/content' );

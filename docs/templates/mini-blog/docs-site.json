@@ -4,12 +4,24 @@
 	"kitDir": "docs",
 	"contentDir": "docs/templates/mini-blog/blog",
 	"themeDir": "docs/theme",
-	"playgroundContentRoot": "/site/blog",
+	"playgroundContentRoot": "/docs/templates/mini-blog/blog",
 	"playgroundThemeRoot": "/docs/theme",
 	"siteTitle": "Lumen Desk Guides",
 	"pagesBasePath": "/",
 	"sections": [
-		{"id": "landing", "type": "landing", "path": "/", "contentDir": "docs/templates/mini-blog/landing", "playgroundRoot": "/site/landing"},
-		{"id": "blog", "type": "blog", "path": "/blog/", "contentDir": "docs/templates/mini-blog/blog", "playgroundRoot": "/site/blog"}
+		{
+			"id": "landing",
+			"type": "landing",
+			"path": "/",
+			"contentDir": "docs/templates/mini-blog/landing",
+			"playgroundRoot": "/docs/templates/mini-blog/landing"
+		},
+		{
+			"id": "blog",
+			"type": "blog",
+			"path": "/blog/",
+			"contentDir": "docs/templates/mini-blog/blog",
+			"playgroundRoot": "/docs/templates/mini-blog/blog"
+		}
 	]
 }
