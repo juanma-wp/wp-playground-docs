@@ -22,7 +22,7 @@ if ( ! defined( 'DOCS_ROOT' ) ) {
 }
 
 require_once __DIR__ . '/lib/autoload.php';
-require_once __DIR__ . '/includes/envelopes.php';
+require_once __DIR__ . '/includes/details.php';
 require_once __DIR__ . '/includes/code-blocks.php';
 require_once __DIR__ . '/includes/lifecycle.php';
 require_once __DIR__ . '/includes/propose.php';
@@ -60,6 +60,41 @@ add_action( 'after_setup_theme', 'docs_md_after_setup_theme' );
 function docs_md_after_setup_theme() {
 	add_theme_support( 'title-tag' );
 	add_theme_support( 'post-thumbnails' );
+}
+
+/**
+ * Limit docs pages to blocks that round-trip to Markdown.
+ *
+ * Site and theme templates keep the default block list.
+ *
+ * @param bool|string[]           $allowed_block_types Allowed blocks.
+ * @param WP_Block_Editor_Context $context             Editor context.
+ * @return bool|string[]
+ */
+add_filter( 'allowed_block_types_all', 'docs_md_allowed_block_types', 10, 2 );
+function docs_md_allowed_block_types( $allowed_block_types, $context ) {
+	if ( empty( $context->post ) || 'page' !== $context->post->post_type ) {
+		return $allowed_block_types;
+	}
+
+	$allowed = array(
+		'core/paragraph',
+		'core/heading',
+		'core/list',
+		'core/list-item',
+		'core/quote',
+		'core/code',
+		'core/image',
+		'core/table',
+		'core/separator',
+		'core/details',
+	);
+
+	if ( function_exists( 'docs_md_code_block_pro_active' ) && docs_md_code_block_pro_active() ) {
+		$allowed[] = 'kevinbatdorf/code-block-pro';
+	}
+
+	return $allowed;
 }
 
 /**
@@ -318,7 +353,7 @@ function docs_md_list_markdown_files( $root ) {
 
 function docs_md_parse_file( $absolute, $relative ) {
 	$raw      = (string) file_get_contents( $absolute );
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( docs_md_envelopes_to_block_fences( $raw ) );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $raw );
 	$meta     = $document->get_all_metadata();
 
 	$title = docs_md_meta_value( $meta, 'title' );
@@ -427,7 +462,7 @@ function docs_md_markdown_or_blocks_to_blocks( $content, $post ) {
 		return $content;
 	}
 	$relative = get_post_meta( $post->ID, DOCS_MD_PATH_META, true );
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( docs_md_envelopes_to_block_fences( (string) $content ) );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( (string) $content );
 	$blocks   = $document->get_block_markup();
 	if ( $relative ) {
 		$blocks = docs_md_blocks_to_site_urls( $blocks, $relative );
@@ -441,14 +476,11 @@ function docs_md_patch_markdown( $original, $blocks, $post, $relative ) {
 			new \WordPress\DataLiberation\DataFormatConsumer\BlocksWithMetadata( $blocks, array() )
 		);
 		$body = $producer->produce();
-		$body = docs_md_block_fences_to_envelopes( $body, '' );
 		return docs_md_build_frontmatter( $post, $relative ) . $body;
 	}
 
-	$prepared = docs_md_envelopes_to_block_fences( $original );
-	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $prepared );
+	$document = \WordPress\Markdown\MarkdownSourceDocument::from_markdown( $original );
 	$patched  = $document->patch_markdown( $blocks );
-	$patched  = docs_md_block_fences_to_envelopes( $patched, $original );
 	return docs_md_update_frontmatter( $patched, $post, $relative );
 }
 

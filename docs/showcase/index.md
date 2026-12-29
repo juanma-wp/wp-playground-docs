@@ -90,6 +90,15 @@ shelf_limit: 12
 
 Internal links use relative Markdown paths, including [Installation requirements](../getting-started/installation.md#requirements). External links stay absolute, such as [WordPress Playground](https://playground.wordpress.net/).
 
+### Details
+
+<details>
+<summary>Where drafts live</summary>
+
+The shelf keeps drafts on this browser only.
+
+</details>
+
 ## What the round-trip does
 
 These notes come from importing a showcase file and saving it.
@@ -107,14 +116,14 @@ These notes come from importing a showcase file and saving it.
 | Fenced code and language | Preserved | Language is kept |
 | Image | Preserved | Preserved unless the image itself is edited |
 | Thematic break | Preserved | Preserved unless the rule itself is edited |
+| `<details>` | Imported as a Details block | Preserved unless the details block is edited |
 | Footnotes | Left as literal `[^1]` text | Still literal text |
 | Task lists | Not imported as checkboxes | The list item can be lost |
-| Raw HTML callout | Depends on the HTML block | Not a supported callout |
 
 ## Unsupported or lossy on purpose
 
 - Footnotes, task lists, and directive callouts are not part of the supported set.
-- A WordPress block with no Markdown form is stored as a `docspress:block` comment with a readable preview. Import restores the exact block.
+- The editor only offers blocks that can be written as Markdown. There is no envelope for other WordPress blocks.
 - Internal links may omit `.md`, point at a folder, or use a `/docs/` prefix. A save writes a changed link relative to the current file.
 - Changing a page slug or parent renames or moves the `.md` file. A folder `index.md` stays in place, and the editor shows a warning if that folder page moves.
 - Deleting a page deletes its `.md` file.

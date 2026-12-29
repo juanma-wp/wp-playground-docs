@@ -14,6 +14,5 @@ The Markdown editor experiment in adamziel/wp-extensions was evaluated and
 not used: it expects `key = value` frontmatter and numeric filename IDs,
 which does not match this repository’s YAML `title` / `order` / `slug` files.
 
-Block envelopes use the public `docspress:block` comment shape. The PHP in
-`includes/envelopes.php` is an independent implementation and does not include
-DocsPress `src/` code, which is GPL-3.0.
+Docs pages keep Markdown as the source of truth. Blocks that cannot be written
+as Markdown are not offered in the editor.

@@ -91,15 +91,15 @@ class MarkdownSourceDocument {
 			);
 		}
 
-		$prefix_end = count( $source_blocks ) > 0 ? $line_offsets[ $source_line_offset + $source_blocks[0]->getStartLine() - 1 ] : strlen( $markdown );
+		$prefix_end = count( $source_blocks ) > 0 ? $line_offsets[ $source_line_offset + self::source_block_start_line( $source_blocks[0] ) - 1 ] : strlen( $markdown );
 		$prefix = substr( $markdown, 0, $prefix_end );
 		$count = count( $source_blocks );
 
 		for ( $index = 0; $index < $count; $index++ ) {
 			$source_block = $source_blocks[ $index ];
-			$start = $line_offsets[ $source_line_offset + $source_block->getStartLine() - 1 ];
+			$start = $line_offsets[ $source_line_offset + self::source_block_start_line( $source_block ) - 1 ];
 			$end = $index + 1 < $count
-				? $line_offsets[ $source_line_offset + $source_blocks[ $index + 1 ]->getStartLine() - 1 ]
+				? $line_offsets[ $source_line_offset + self::source_block_start_line( $source_blocks[ $index + 1 ] ) - 1 ]
 				: strlen( $markdown );
 			$block_markup_for_unit = serialize_block( $blocks[ $index ] );
 			$units[] = new MarkdownSourceUnit(
@@ -324,7 +324,83 @@ class MarkdownSourceDocument {
 			}
 		}
 
-		return $blocks;
+		return self::group_details_source_blocks( $blocks, (string) $markdown );
+	}
+
+	/**
+	 * Merges CommonMark blocks that belong to one Markdown details region.
+	 *
+	 * A details element with blank lines is parsed as several top-level blocks,
+	 * while the editor stores it as one core/details block.
+	 *
+	 * @param AbstractBlock[] $blocks   Top-level CommonMark blocks.
+	 * @param string          $markdown Markdown source.
+	 * @return AbstractBlock[]|\stdClass[] Grouped source blocks.
+	 */
+	private static function group_details_source_blocks( array $blocks, $markdown ) {
+		$grouped      = array();
+		$count        = count( $blocks );
+		$line_offsets = self::line_offsets( $markdown );
+		$offset       = self::frontmatter_line_offset( $markdown );
+
+		for ( $index = 0; $index < $count; $index++ ) {
+			$start_line = $blocks[ $index ]->getStartLine();
+			$end_line   = $blocks[ $index ]->getEndLine();
+			$start      = $line_offsets[ $offset + $start_line - 1 ];
+			$end        = $index + 1 < $count
+				? $line_offsets[ $offset + $blocks[ $index + 1 ]->getStartLine() - 1 ]
+				: strlen( $markdown );
+			$slice      = substr( $markdown, $start, $end - $start );
+
+			if ( preg_match( '/^\s*<details\b/i', $slice ) && ! preg_match( '/<\/details>/i', $slice ) ) {
+				while ( $index + 1 < $count ) {
+					++$index;
+					$end_line = $blocks[ $index ]->getEndLine();
+					$next_end = $index + 1 < $count
+						? $line_offsets[ $offset + $blocks[ $index + 1 ]->getStartLine() - 1 ]
+						: strlen( $markdown );
+					$slice   .= substr( $markdown, $end, $next_end - $end );
+					$end      = $next_end;
+					if ( preg_match( '/<\/details>/i', $slice ) ) {
+						break;
+					}
+				}
+			}
+
+			$grouped[] = (object) array(
+				'startLine' => $start_line,
+				'endLine'   => $end_line,
+			);
+		}
+
+		return $grouped;
+	}
+
+	/**
+	 * Start line of a CommonMark block or a grouped details range.
+	 *
+	 * @param AbstractBlock|object $block Source block.
+	 * @return int 1-based start line.
+	 */
+	private static function source_block_start_line( $block ) {
+		if ( is_object( $block ) && method_exists( $block, 'getStartLine' ) ) {
+			return (int) $block->getStartLine();
+		}
+		return (int) $block->startLine;
+	}
+
+	/**
+	 * Returns a 1-based inclusive line slice.
+	 *
+	 * @param string[] $lines      Markdown lines without endings.
+	 * @param int      $start_line First line number.
+	 * @param int      $end_line   Last line number.
+	 * @return string
+	 */
+	private static function markdown_line_slice( array $lines, $start_line, $end_line ) {
+		$start = max( 0, (int) $start_line - 1 );
+		$end   = max( $start, (int) $end_line - 1 );
+		return implode( "\n", array_slice( $lines, $start, $end - $start + 1 ) );
 	}
 
 	/**

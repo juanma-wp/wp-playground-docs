@@ -274,20 +274,28 @@ class MarkdownProducer implements DataFormatProducer {
 				return $markdown;
 
 			case 'core/separator':
-				return "\n---\n\n";
+				return "---\n\n";
+
+			case 'core/details':
+				$summary = '';
+				if ( ! empty( $attributes['summary'] ) ) {
+					$summary = trim( wp_strip_all_tags( (string) $attributes['summary'] ) );
+				} elseif ( preg_match( '/<summary\b[^>]*>([\s\S]*?)<\/summary>/i', $inner_html, $summary_match ) ) {
+					$summary = trim( wp_strip_all_tags( $summary_match[1] ) );
+				}
+				$body = trim( $this->blocks_to_markdown( $inner_blocks ) );
+				return "<details>\n<summary>" . $summary . "</summary>\n\n" . $body . "\n\n</details>\n\n";
+
+			case 'core/html':
+				return trim( $inner_html ) . "\n\n";
 
 			default:
 				// Short-circuit empty entries produced by the block parser.
 				if ( ! $block_name ) {
 					return '';
 				}
-				$markdown   = array();
-				$markdown[] = '';
-				$markdown[] = '```block';
-				$markdown[] = \serialize_block( $block );
-				$markdown[] = '```';
-				$markdown[] = '';
-				return implode( "\n", $markdown );
+				$html = trim( (string) $inner_html );
+				return '' === $html ? '' : $html . "\n\n";
 		}
 	}
 

@@ -92,23 +92,66 @@ if ( empty( $upload['error'] ) ) {
 file_put_contents( '/output/roundtrip-asset.txt', $asset_report );
 $report[] = ( false !== strpos( $asset_report, '../../assets/desk-note.png' ) ) ? 'PASS uploaded image' : 'FAIL uploaded image';
 
-$buttons = '<!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button">Open the desk</a></div><!-- /wp:button --></div><!-- /wp:buttons -->';
-$block_id = wp_insert_post(
-	array(
-		'post_title'   => 'Button sample',
-		'post_name'    => 'button-sample',
-		'post_content' => wp_slash( $buttons ),
-		'post_status'  => 'publish',
-		'post_type'    => 'page',
+$details_page   = docs_md_roundtrip_page_by_path( 'roundtrip-details.md' );
+$details_before = is_readable( '/docs/roundtrip-details.md' ) ? file_get_contents( '/docs/roundtrip-details.md' ) : '';
+$details_html   = $details_page ? $details_page->post_content : '';
+file_put_contents( '/output/roundtrip-details.html', $details_html );
+$report[] = ( $details_page && false !== strpos( $details_html, 'wp:details' ) && false !== strpos( $details_html, 'Where drafts live' ) && false === strpos( $details_html, 'docspress:block' ) ) ? 'PASS details imports as core/details' : 'FAIL details imports as core/details';
+if ( $details_page ) {
+	wp_update_post(
+		array(
+			'ID'           => $details_page->ID,
+			'post_content' => wp_slash( $details_page->post_content ),
+		)
+	);
+}
+$details_unchanged = file_get_contents( '/docs/roundtrip-details.md' );
+file_put_contents( '/output/roundtrip-details-before.md', $details_before );
+file_put_contents( '/output/roundtrip-details-unchanged.md', $details_unchanged );
+$report[] = ( $details_before === $details_unchanged && false !== strpos( $details_unchanged, "<details>\n<summary>Where drafts live</summary>" ) && false !== strpos( $details_unchanged, "---\n" ) ) ? 'PASS details and separator unchanged save' : 'FAIL details and separator unchanged save';
+
+$details_page = docs_md_roundtrip_page_by_path( 'roundtrip-details.md' );
+if ( $details_page ) {
+	$edited = str_replace( 'The shelf keeps drafts on this browser only.', 'The shelf keeps drafts on this device only.', $details_page->post_content );
+	wp_update_post(
+		array(
+			'ID'           => $details_page->ID,
+			'post_content' => wp_slash( $edited ),
+		)
+	);
+}
+$details_edited = file_get_contents( '/docs/roundtrip-details.md' );
+file_put_contents( '/output/roundtrip-details-edited.md', $details_edited );
+$report[] = ( false !== strpos( $details_edited, 'The shelf keeps drafts on this device only.' ) && false !== strpos( $details_edited, '<summary>Where drafts live</summary>' ) && false !== strpos( $details_edited, "Keep this paragraph unchanged.\n" ) && false === strpos( $details_edited, 'docspress:block' ) && false === strpos( $details_edited, '```block' ) ) ? 'PASS edited details stays standard HTML' : 'FAIL edited details stays standard HTML';
+
+$separator_page = docs_md_roundtrip_page_by_path( 'roundtrip-details.md' );
+if ( $separator_page ) {
+	$inserted = $separator_page->post_content . "\n<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->\n";
+	wp_update_post(
+		array(
+			'ID'           => $separator_page->ID,
+			'post_content' => wp_slash( $inserted ),
+		)
+	);
+}
+$separator_md = file_get_contents( '/docs/roundtrip-details.md' );
+file_put_contents( '/output/roundtrip-separator.md', $separator_md );
+$report[] = ( substr_count( $separator_md, "\n---\n" ) >= 2 && false === strpos( $separator_md, 'docspress:block' ) ) ? 'PASS inserted separator writes ---' : 'FAIL inserted separator writes ---';
+
+$home_page = docs_md_roundtrip_page_by_path( 'index.md' );
+$allowed   = docs_md_allowed_block_types(
+	true,
+	(object) array(
+		'post' => $home_page,
 	)
 );
-$block_file = '/docs/button-sample.md';
-$block_md   = is_readable( $block_file ) ? file_get_contents( $block_file ) : '';
-file_put_contents( '/output/roundtrip-block.md', $block_md );
-$report[] = ( false !== strpos( $block_md, '<!-- docspress:block' ) && false === strpos( $block_md, '```block' ) && false !== strpos( $block_md, 'core/buttons' ) ) ? 'PASS unsupported block envelope' : 'FAIL unsupported block envelope';
-
-$reparsed = docs_md_parse_file( $block_file, 'button-sample.md' );
-$report[] = ( false !== strpos( $reparsed['blocks'], 'wp:buttons' ) && false !== strpos( $reparsed['blocks'], 'Open the desk' ) ) ? 'PASS unsupported block restore' : 'FAIL unsupported block restore';
+$expected_allowed = array( 'core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'core/quote', 'core/code', 'core/image', 'core/table', 'core/separator', 'core/details', 'kevinbatdorf/code-block-pro' );
+sort( $allowed );
+sort( $expected_allowed );
+file_put_contents( '/output/roundtrip-allowed-blocks.json', wp_json_encode( $allowed ) );
+$report[] = ( $allowed === $expected_allowed ) ? 'PASS allowed block types' : 'FAIL allowed block types';
+$template_allowed = docs_md_allowed_block_types( true, (object) array() );
+$report[] = ( true === $template_allowed ) ? 'PASS site templates keep default blocks' : 'FAIL site templates keep default blocks';
 
 $links_page = get_page_by_path( 'roundtrip-links' );
 $links_html = $links_page ? $links_page->post_content : '';
