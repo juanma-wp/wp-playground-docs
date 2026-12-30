@@ -1,23 +1,19 @@
 <!-- wp:template-part {"slug":"header","tagName":"header"} /-->
 
 <!-- wp:group {"align":"wide","className":"docs-shell","layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"top"}} -->
-<div class="wp-block-group alignwide docs-shell">
-	<!-- wp:group {"className":"docs-sidebar","layout":{"type":"constrained"}} -->
-	<div class="wp-block-group docs-sidebar" id="docs-sidebar">
-		<!-- wp:paragraph {"className":"docs-sidebar-label"} -->
-		<p class="docs-sidebar-label">Contents</p>
-		<!-- /wp:paragraph -->
-		<!-- wp:page-list /-->
-	</div>
-	<!-- /wp:group -->
+<div class="wp-block-group alignwide docs-shell"><!-- wp:group {"className":"docs-sidebar","layout":{"type":"constrained"},"anchor":"docs-sidebar"} -->
+<div id="docs-sidebar" class="wp-block-group docs-sidebar"><!-- wp:paragraph {"className":"docs-sidebar-label"} -->
+<p class="docs-sidebar-label">Contents</p>
+<!-- /wp:paragraph -->
 
-	<!-- wp:group {"tagName":"main","className":"docs-main","layout":{"type":"constrained"}} -->
-	<main class="wp-block-group docs-main">
-		<!-- wp:post-title {"level":1} /-->
-		<!-- wp:post-content {"layout":{"type":"constrained"}} /-->
-	</main>
-	<!-- /wp:group -->
-</div>
+<!-- wp:page-list /--></div>
+<!-- /wp:group -->
+
+<!-- wp:group {"tagName":"main","className":"docs-main","layout":{"type":"constrained"}} -->
+<main class="wp-block-group docs-main"><!-- wp:post-title {"level":1} /-->
+
+<!-- wp:post-content {"layout":{"type":"constrained"}} /--></main>
+<!-- /wp:group --></div>
 <!-- /wp:group -->
 
 <!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->

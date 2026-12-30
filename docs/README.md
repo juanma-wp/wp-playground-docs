@@ -119,6 +119,15 @@ Round-trip check:
 bash docs/scripts/roundtrip-test.sh
 ```
 
+Theme templates, parts, and patterns should stay in the block editor's serialized form. A host project with its own theme can rewrite them, or check them in CI, with Chrome and the Playground CLI:
+
+```bash
+bash docs/scripts/normalize-theme-blocks.sh
+bash docs/scripts/normalize-theme-blocks.sh --check
+```
+
+The script loads the editor serializer from Playground, keeps each file's trailing newline, and leaves pattern PHP headers unchanged. Saving in the Site Editor then writes only the files that actually changed.
+
 ## Repository layout
 
 | Path | Role |
