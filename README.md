@@ -12,7 +12,7 @@ Published site: [https://juanma-wp.github.io/wp-playground-docs/](https://juanma
 2. Edit `docs/docs-site.json`: set `repository`, `branch`, `siteTitle`, and the folder paths if the kit does not live at `docs/`.
 3. Run `php docs/scripts/generate-blueprints.php` so the Playground blueprints match that config.
 4. Copy `docs/workflows/pages.yml` to `.github/workflows/pages.yml`.
-5. Copy `docs/workflows/pr-preview.yml` to `.github/workflows/pr-preview.yml` to comment on same-repository pull requests with Playground preview links.
+5. Copy `docs/workflows/pr-preview.yml` to `.github/workflows/pr-preview.yml` to comment on same-repository pull requests with one Playground preview link per changed page.
 6. Enable GitHub Pages with source **GitHub Actions**.
 
 The build writes a plain folder of HTML with relative URLs at `docs/output/site`. The same folder can be published to GitHub Pages, Netlify, Cloudflare Pages, or S3. Point the host at that directory. No server runtime is required.

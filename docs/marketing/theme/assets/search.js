@@ -68,6 +68,47 @@
 		return pagefindPromise;
 	}
 
+	function stripHtml(html) {
+		var node = document.createElement('div');
+		node.innerHTML = html || '';
+		return (node.textContent || '').replace(/\s+/g, ' ').trim();
+	}
+
+	function searchLive(query) {
+		var endpoint = new URL('wp-json/wp/v2/pages', siteRootUrl());
+		endpoint.searchParams.set('search', query);
+		endpoint.searchParams.set('per_page', '8');
+		endpoint.searchParams.set('_fields', 'link,title,excerpt');
+		return fetch(endpoint.toString(), { credentials: 'same-origin' }).then(function (response) {
+			if (!response.ok) {
+				throw new Error('live search failed');
+			}
+			return response.json();
+		}).then(function (pages) {
+			return (pages || []).map(function (page) {
+				var title = stripHtml(page.title && page.title.rendered);
+				return {
+					page: title,
+					heading: title,
+					excerpt: stripHtml(page.excerpt && page.excerpt.rendered),
+					url: page.link
+				};
+			});
+		});
+	}
+
+	function probeLiveSearch() {
+		var endpoint = new URL('wp-json/wp/v2/pages', siteRootUrl());
+		endpoint.searchParams.set('per_page', '1');
+		endpoint.searchParams.set('_fields', 'id');
+		return fetch(endpoint.toString(), { credentials: 'same-origin' }).then(function (response) {
+			if (!response.ok) {
+				throw new Error('live search failed');
+			}
+			return true;
+		});
+	}
+
 	function focusable(container) {
 		return Array.prototype.slice
 			.call(container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
@@ -173,11 +214,20 @@
 				setStatus(rows.length ? rows.length + ' results' : 'No results for “' + query + '”.');
 			})
 			.catch(function () {
+				return searchLive(query).then(function (rows) {
+					if (serial !== searchSerial) {
+						return;
+					}
+					renderResults(rows.slice(0, 12));
+					setStatus(rows.length ? rows.length + ' results' : 'No results for “' + query + '”.');
+				});
+			})
+			.catch(function () {
 				if (serial !== searchSerial) {
 					return;
 				}
 				renderResults([]);
-				setStatus('Search is unavailable.');
+				setStatus('Search is available on the published site.');
 			});
 	}
 
@@ -195,7 +245,9 @@
 			input.focus();
 		});
 		loadPagefind().catch(function () {
-			setStatus('Search is unavailable.');
+			return probeLiveSearch();
+		}).catch(function () {
+			setStatus('Search is available on the published site.');
 		});
 	}
 

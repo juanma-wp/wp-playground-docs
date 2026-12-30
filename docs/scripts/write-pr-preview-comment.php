@@ -4,6 +4,8 @@
  *
  * Usage:
  *   php write-pr-preview-comment.php <pages.json>
+ *
+ * Exits 2 when the pull request changes no visible page.
  */
 
 if ( $argc < 2 ) {
@@ -17,11 +19,15 @@ if ( ! is_array( $data ) ) {
 	exit( 1 );
 }
 
+$pages = isset( $data['pages'] ) && is_array( $data['pages'] ) ? $data['pages'] : array();
+if ( ! $pages ) {
+	exit( 2 );
+}
+
 echo "<!-- playground-docs-pr-preview -->\n";
-echo "## Playground preview\n\n";
-echo 'Edit in Playground: ' . $data['editUrl'] . "\n\n";
-echo "### Changed pages\n\n";
-foreach ( $data['pages'] as $page ) {
-	$title = $page['title'] !== '' ? $page['title'] : 'Home';
-	echo '- ' . $title . ': [preview](' . $page['preview'] . ")\n";
+echo "## Preview\n\n";
+echo "The preview takes a few seconds to load.\n\n";
+foreach ( $pages as $page ) {
+	$title = ! empty( $page['title'] ) ? $page['title'] : 'Home';
+	echo '- [' . $title . '](' . $page['preview'] . ")\n";
 }
