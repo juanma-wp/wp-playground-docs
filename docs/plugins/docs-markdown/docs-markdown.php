@@ -700,7 +700,12 @@ function docs_md_update_frontmatter( $markdown, $post, $relative ) {
 
 	$front = $match[1];
 	$front = docs_md_upsert_frontmatter_key( $front, 'title', $post->post_title );
-	$front = docs_md_upsert_frontmatter_key( $front, 'order', (string) (int) $post->menu_order, true );
+	// Import stores a missing order as menu_order 0. Writing that back would
+	// add `order: 0` to pages whose Markdown never had the key.
+	$had_order = (bool) preg_match( '/^order\s*:/m', $front );
+	if ( $had_order || 0 !== (int) $post->menu_order ) {
+		$front = docs_md_upsert_frontmatter_key( $front, 'order', (string) (int) $post->menu_order, true );
+	}
 	$slug  = $post->post_name ? $post->post_name : docs_md_fallback_slug( $relative );
 	$front = docs_md_upsert_frontmatter_key( $front, 'slug', $slug );
 
@@ -761,7 +766,7 @@ function docs_md_blocks_to_relative_urls( $blocks, $relative, $section = null ) 
 }
 
 function docs_md_rewrite_urls( $content, $callback ) {
-	return preg_replace_callback(
+	$content = preg_replace_callback(
 		'#(href|src)=["\']([^"\']+)["\']#i',
 		static function ( $match ) use ( $callback ) {
 			$rewritten = $callback( $match[2] );
@@ -771,6 +776,16 @@ function docs_md_rewrite_urls( $content, $callback ) {
 				return $match[1] . '="' . esc_attr( $rewritten ) . '"';
 			}
 			return $match[1] . '="' . esc_url( $rewritten ) . '"';
+		},
+		$content
+	);
+
+	// Directive blocks keep authored URLs in JSON attributes, not only in HTML.
+	return preg_replace_callback(
+		'#"(src|href|url|open|edit)"\s*:\s*"([^"]*)"#',
+		static function ( $match ) use ( $callback ) {
+			$rewritten = $callback( $match[2] );
+			return '"' . $match[1] . '":"' . str_replace( array( '\\', '"' ), array( '\\\\', '\\"' ), $rewritten ) . '"';
 		},
 		$content
 	);
@@ -811,7 +826,7 @@ function docs_md_default_url_section() {
 
 function docs_md_site_url_to_markdown( $url, $relative, $section = null ) {
 	$url  = docs_md_unmangle_relative_url( $url );
-	$home = home_url( '/' );
+	$home = docs_md_strip_playground_scope( home_url( '/' ) );
 	$path = $url;
 	if ( str_starts_with( $url, $home ) ) {
 		$path = substr( $url, strlen( $home ) );
@@ -848,7 +863,7 @@ function docs_md_site_url_to_markdown( $url, $relative, $section = null ) {
 	}
 	if ( $found ) {
 		$permalink = docs_md_section_permalink( $found['section'], $found['relative'] );
-		return wp_make_link_relative( $permalink ) . $suffix;
+		return docs_md_strip_playground_scope( wp_make_link_relative( $permalink ) ) . $suffix;
 	}
 	return $url;
 }
@@ -904,6 +919,17 @@ function docs_md_prefer_original_hrefs( $blocks, $original, $relative, $section 
 			}
 		}
 	}
+	if ( preg_match_all( '/\b(?:src|open|edit|href)="([^"]+)"/', (string) $original, $attr_matches ) ) {
+		foreach ( $attr_matches[1] as $href ) {
+			$target = docs_md_link_target_key( $href, $relative, $section );
+			if ( ! $target ) {
+				$target = docs_md_authored_url_key( $href, $relative );
+			}
+			if ( $target && ! isset( $original_hrefs[ $target ] ) ) {
+				$original_hrefs[ $target ] = $href;
+			}
+		}
+	}
 	if ( ! $original_hrefs ) {
 		return $blocks;
 	}
@@ -912,9 +938,31 @@ function docs_md_prefer_original_hrefs( $blocks, $original, $relative, $section 
 		$blocks,
 		static function ( $url ) use ( $original_hrefs, $relative, $section ) {
 			$target = docs_md_link_target_key( $url, $relative, $section );
+			if ( ! $target ) {
+				$target = docs_md_authored_url_key( $url, $relative );
+			}
 			return ( $target && isset( $original_hrefs[ $target ] ) ) ? $original_hrefs[ $target ] : $url;
 		}
 	);
+}
+
+/**
+ * Stable key for an authored relative URL that is not a Markdown page.
+ *
+ * Demo iframes and similar assets stay relative to the current file.
+ *
+ * @param string $url      Authored or saved URL.
+ * @param string $relative Current Markdown path.
+ * @return string
+ */
+function docs_md_authored_url_key( $url, $relative ) {
+	$url = docs_md_unmangle_relative_url( $url );
+	if ( '' === $url || docs_md_is_external_url( $url ) ) {
+		return '';
+	}
+	$suffix   = docs_md_url_suffix( $url );
+	$resolved = docs_md_resolve_relative_path( $relative, $url );
+	return $resolved ? 'path:' . $resolved . $suffix : '';
 }
 
 /**
@@ -1081,7 +1129,30 @@ function docs_md_is_external_url( $url ) {
  * Markdown rendering (or esc_url) sometimes turns "assets/x.png" into
  * "http://assets/x.png". Treat a host with no dot as a relative path.
  */
+/**
+ * Remove a Playground scope prefix from a site URL.
+ *
+ * Scoped Playground sessions rewrite internal links to `/scope:xxxx/...`.
+ * Markdown must keep the authored path.
+ *
+ * @param string $url URL or path.
+ * @return string
+ */
+function docs_md_strip_playground_scope( $url ) {
+	$url = (string) $url;
+	$stripped = preg_replace( '~^(https?://[^/?#]+)/scope:[A-Za-z0-9-]+(?=/|$|[?#])~', '$1', $url );
+	if ( is_string( $stripped ) ) {
+		$url = $stripped;
+	}
+	$stripped = preg_replace( '~^/scope:[A-Za-z0-9-]+(?=/|$|[?#])~', '', $url );
+	if ( is_string( $stripped ) ) {
+		$url = ( '' === $stripped ) ? '/' : $stripped;
+	}
+	return $url;
+}
+
 function docs_md_unmangle_relative_url( $url ) {
+	$url = docs_md_strip_playground_scope( $url );
 	if ( ! preg_match( '~^https?://([^/?#]+)(/[^?#]*)?([?#].*)?$~i', $url, $match ) ) {
 		return $url;
 	}

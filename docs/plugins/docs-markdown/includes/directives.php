@@ -289,14 +289,34 @@ function docs_md_demo_block_to_markdown( array $block ) {
 	if ( '' === $src ) {
 		return '';
 	}
+	$src  = docs_md_authored_directive_url( $src );
+	$open = docs_md_authored_directive_url( $demo['open'] ?? $src );
+	$edit = docs_md_authored_directive_url( $demo['edit'] ?? '' );
 	$attrs = 'src="' . $src . '"';
-	if ( ! empty( $demo['open'] ) && $demo['open'] !== $src ) {
-		$attrs .= ' open="' . $demo['open'] . '"';
+	if ( '' !== $open && $open !== $src ) {
+		$attrs .= ' open="' . $open . '"';
 	}
-	if ( ! empty( $demo['edit'] ) ) {
-		$attrs .= ' edit="' . $demo['edit'] . '"';
+	if ( '' !== $edit ) {
+		$attrs .= ' edit="' . $edit . '"';
 	}
-	return ':::demo{' . $attrs . "}\n[Open full demo](" . ( $demo['open'] ?? $src ) . ")\n:::";
+	return ':::demo{' . $attrs . "}\n[Open full demo](" . ( $open ? $open : $src ) . ")\n:::";
+}
+
+/**
+ * Strip Playground scope from a directive URL before writing Markdown.
+ *
+ * @param string $url Directive URL.
+ * @return string
+ */
+function docs_md_authored_directive_url( $url ) {
+	$url = (string) $url;
+	if ( '' === $url ) {
+		return '';
+	}
+	if ( function_exists( 'docs_md_strip_playground_scope' ) ) {
+		$url = docs_md_strip_playground_scope( $url );
+	}
+	return $url;
 }
 
 /**

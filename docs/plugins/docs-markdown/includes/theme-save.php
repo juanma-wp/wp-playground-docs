@@ -30,7 +30,66 @@ function docs_md_maybe_save_theme_files( $post_id, $post ) {
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 		return;
 	}
+	// Opening the block editor creates an empty global-styles post. That is
+	// not a Site Editor edit, and writing theme.json here dirties the export.
+	if ( ! docs_md_theme_record_has_user_changes( $post ) ) {
+		return;
+	}
 	docs_md_save_theme_files( 'wp_block' === $post->post_type );
+}
+
+/**
+ * Whether a saved theme record contains a real Site Editor change.
+ *
+ * @param WP_Post $post Saved post.
+ * @return bool
+ */
+function docs_md_theme_record_has_user_changes( $post ) {
+	if ( 'wp_global_styles' === $post->post_type ) {
+		return docs_md_global_styles_have_user_changes( $post->post_content );
+	}
+	if ( in_array( $post->post_type, array( 'wp_template', 'wp_template_part' ), true ) ) {
+		return docs_md_template_differs_from_theme_file( $post );
+	}
+	return true;
+}
+
+/**
+ * Whether user global styles contain customizations beyond the empty placeholder.
+ *
+ * @param string $content Post content JSON.
+ * @return bool
+ */
+function docs_md_global_styles_have_user_changes( $content ) {
+	$data = json_decode( (string) $content, true );
+	if ( ! is_array( $data ) ) {
+		return false;
+	}
+	foreach ( array( 'styles', 'settings' ) as $key ) {
+		if ( ! empty( $data[ $key ] ) && is_array( $data[ $key ] ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Whether a template or template part differs from the theme file.
+ *
+ * @param WP_Post $post Template post.
+ * @return bool
+ */
+function docs_md_template_differs_from_theme_file( $post ) {
+	$slug = (string) $post->post_name;
+	if ( '' === $slug ) {
+		return true;
+	}
+	$folder = 'wp_template_part' === $post->post_type ? 'parts' : 'templates';
+	$path   = trailingslashit( get_stylesheet_directory() ) . $folder . '/' . $slug . '.html';
+	if ( ! is_readable( $path ) ) {
+		return true;
+	}
+	return docs_md_theme_markup_signature( $post->post_content ) !== docs_md_theme_markup_signature( (string) file_get_contents( $path ) );
 }
 add_action( 'save_post', 'docs_md_maybe_save_theme_files', 30, 2 );
 
@@ -190,8 +249,100 @@ function docs_md_rewrite_theme_json( $theme_dir, $previous ) {
 	}
 	if ( is_array( $old ) ) {
 		$data = docs_md_order_theme_json( $data, $old );
+		$data = docs_md_restore_theme_json_tokens( $data, $old );
 	}
-	file_put_contents( $path, docs_md_encode_theme_json( $data, 0, is_array( $old ) ? $old : null ) . "\n" );
+	$encoded = docs_md_encode_theme_json( $data, 0, is_array( $old ) ? $old : null ) . "\n";
+	// A Site Editor save that did not change the authored theme.json must
+	// leave the file byte-identical, including preset refs and key slashes.
+	if ( is_string( $previous ) && '' !== $previous && docs_md_theme_json_equivalent( $encoded, $previous ) ) {
+		file_put_contents( $path, $previous );
+		return;
+	}
+	file_put_contents( $path, $encoded );
+}
+
+/**
+ * Keep authored theme.json strings when WordPress rewrote them to CSS variables.
+ *
+ * @param mixed $data Current value.
+ * @param mixed $old  Previous value.
+ * @return mixed
+ */
+function docs_md_restore_theme_json_tokens( $data, $old ) {
+	if ( is_string( $old ) && is_string( $data ) && docs_md_theme_json_token_matches( $old, $data ) ) {
+		return $old;
+	}
+	if ( ! is_array( $data ) || ! is_array( $old ) ) {
+		return $data;
+	}
+	foreach ( $data as $key => $value ) {
+		if ( array_key_exists( $key, $old ) ) {
+			$data[ $key ] = docs_md_restore_theme_json_tokens( $value, $old[ $key ] );
+		}
+	}
+	return $data;
+}
+
+/**
+ * Whether two theme.json strings are the same token in authored or CSS form.
+ *
+ * @param string $authored Previous string.
+ * @param string $current  Current string.
+ * @return bool
+ */
+function docs_md_theme_json_token_matches( $authored, $current ) {
+	if ( $authored === $current ) {
+		return true;
+	}
+	return docs_md_theme_json_preset_to_css( $authored ) === $current;
+}
+
+/**
+ * Convert a theme.json preset reference to the CSS variable WordPress writes.
+ *
+ * @param string $value Theme.json string.
+ * @return string
+ */
+function docs_md_theme_json_preset_to_css( $value ) {
+	if ( ! is_string( $value ) || ! str_starts_with( $value, 'var:' ) ) {
+		return $value;
+	}
+	return 'var(--wp--' . str_replace( '|', '--', substr( $value, 4 ) ) . ')';
+}
+
+/**
+ * Whether two theme.json documents differ only by encoding or preset spelling.
+ *
+ * @param string $left  Encoded theme.json.
+ * @param string $right Previous theme.json.
+ * @return bool
+ */
+function docs_md_theme_json_equivalent( $left, $right ) {
+	$left_data  = json_decode( (string) $left, true );
+	$right_data = json_decode( (string) $right, true );
+	if ( ! is_array( $left_data ) || ! is_array( $right_data ) ) {
+		return false;
+	}
+	return docs_md_theme_json_normalize_tokens( $left_data ) === docs_md_theme_json_normalize_tokens( $right_data );
+}
+
+/**
+ * Normalize preset refs and CSS variables for comparison.
+ *
+ * @param mixed $value Theme.json value.
+ * @return mixed
+ */
+function docs_md_theme_json_normalize_tokens( $value ) {
+	if ( is_string( $value ) ) {
+		return docs_md_theme_json_preset_to_css( $value );
+	}
+	if ( ! is_array( $value ) ) {
+		return $value;
+	}
+	foreach ( $value as $key => $item ) {
+		$value[ $key ] = docs_md_theme_json_normalize_tokens( $item );
+	}
+	return $value;
 }
 
 /**
@@ -294,7 +445,7 @@ function docs_md_encode_theme_json( $value, $depth = 0, $previous = null ) {
 		$parts = array();
 		foreach ( $value as $key => $item ) {
 			$encoded = docs_md_encode_theme_json( $item, 0 );
-			$parts[] = $assoc ? wp_json_encode( (string) $key ) . ': ' . $encoded : $encoded;
+			$parts[] = $assoc ? wp_json_encode( (string) $key, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ': ' . $encoded : $encoded;
 		}
 		return ( $assoc ? '{ ' : '[ ' ) . implode( ', ', $parts ) . ( $assoc ? ' }' : ' ]' );
 	}
@@ -302,7 +453,7 @@ function docs_md_encode_theme_json( $value, $depth = 0, $previous = null ) {
 	foreach ( $value as $key => $item ) {
 		$prev    = is_array( $previous ) && array_key_exists( $key, $previous ) ? $previous[ $key ] : null;
 		$encoded = docs_md_encode_theme_json( $item, $depth + 1, $prev );
-		$lines[] = $inner . ( $assoc ? wp_json_encode( (string) $key ) . ': ' : '' ) . $encoded;
+		$lines[] = $inner . ( $assoc ? wp_json_encode( (string) $key, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ': ' : '' ) . $encoded;
 	}
 	return ( $assoc ? "{\n" : "[\n" ) . implode( ",\n", $lines ) . "\n" . $indent . ( $assoc ? '}' : ']' );
 }
