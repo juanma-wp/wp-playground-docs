@@ -66,7 +66,13 @@ function playground_docs_wrap_doc_chrome( $content, $block ) {
 	}
 	$wrapped[ $post_id ] = true;
 
-	return playground_docs_breadcrumbs( $post_id ) . $content . playground_docs_adjacent_navigation( $post_id );
+	$edit = '';
+	if ( preg_match( '#<p class="docs-edit-link">.*?</p>#', $content, $match ) ) {
+		$edit    = $match[0];
+		$content = str_replace( $edit, '', $content );
+	}
+
+	return playground_docs_breadcrumbs( $post_id ) . $content . playground_docs_adjacent_navigation( $post_id ) . $edit;
 }
 
 /**

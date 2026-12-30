@@ -228,7 +228,9 @@ function docs_md_save_page( $post_id, $post ) {
  */
 add_filter( 'the_content', 'docs_md_render_content', 0 );
 add_filter( 'the_content', 'docs_md_append_landing_cta', 20 );
+add_filter( 'the_content', 'docs_md_rewrite_live_demo_urls', 25 );
 add_filter( 'the_content', 'docs_md_append_edit_link', 30 );
+add_filter( 'render_block', 'docs_md_rewrite_live_demo_urls', 12 );
 
 /**
  * Append the landing call to action from front matter.
@@ -289,6 +291,58 @@ function docs_md_append_edit_link( $content ) {
 	}
 	$url = playground_docs_edit_url( $path );
 	return $content . '<p class="docs-edit-link"><a href="' . esc_url( $url ) . '">Edit this page</a></p>';
+}
+
+/**
+ * Point live demo links at the published static demos when Playground has no demo folder.
+ *
+ * Static export keeps the authored relative URLs so the published site can live
+ * under any host path.
+ *
+ * @param string $content Page HTML.
+ * @return string
+ */
+function docs_md_rewrite_live_demo_urls( $content ) {
+	if ( ! is_string( $content ) || false === strpos( $content, 'demos/' ) ) {
+		return $content;
+	}
+	if ( isset( $_GET['ssgwp_export'] ) || isset( $_SERVER['HTTP_X_STATIC_SITE_GENERATOR'] ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+		return $content;
+	}
+	if ( is_dir( ABSPATH . 'demos' ) ) {
+		return $content;
+	}
+	$base = docs_md_published_site_url();
+	if ( '' === $base ) {
+		return $content;
+	}
+	return preg_replace_callback(
+		'#((?:href|src)=["\'])([^"\']*demos/[^"\']+)(["\'])#',
+		static function ( $match ) use ( $base ) {
+			$url = $match[2];
+			if ( preg_match( '#^(https?:)?//#i', $url ) ) {
+				return $match[0];
+			}
+			if ( ! preg_match( '#demos/(.+)$#', $url, $demo ) ) {
+				return $match[0];
+			}
+			return $match[1] . esc_url( $base . 'demos/' . ltrim( $demo[1], '/' ) ) . $match[3];
+		},
+		$content
+	);
+}
+
+/**
+ * Published GitHub Pages URL for this repository.
+ *
+ * @return string
+ */
+function docs_md_published_site_url() {
+	$repo = (string) docs_md_site_config_value( 'repository' );
+	if ( ! preg_match( '#^([^/]+)/([^/]+)$#', $repo, $match ) ) {
+		return '';
+	}
+	return 'https://' . strtolower( $match[1] ) . '.github.io/' . $match[2] . '/';
 }
 
 add_filter( 'rest_prepare_page', 'docs_md_rest_prepare_page', 10, 2 );
