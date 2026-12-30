@@ -6,6 +6,7 @@
 	"themeDir": "docs/theme",
 	"playgroundContentRoot": "/docs/templates/mini-blog/blog",
 	"playgroundThemeRoot": "/docs/theme",
+	"editBlueprint": "docs/templates/mini-blog/blueprint/edit.json",
 	"siteTitle": "Lumen Desk Guides",
 	"pagesBasePath": "/",
 	"sections": [

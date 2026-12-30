@@ -14,7 +14,7 @@ Each folder is a starting point for a project site. The kit, theme, plugins, and
 
 1. Copy the `docs/` kit into the project, including `docs/templates/`.
 2. Copy the template's `docs-site.json` to `docs/docs-site.json`, or point the build at the template config.
-3. Edit `repository`, `branch`, `siteTitle`, and the section `contentDir` values so they match the folders you keep.
+3. Edit `repository`, `branch`, `siteTitle`, and the section `contentDir` values so they match the folders you keep. If the copied config still has `editBlueprint`, remove that field so edit links use `docs/blueprints/edit.json`.
 4. Move or copy the template Markdown into those content folders.
 5. Run `php docs/scripts/generate-blueprints.php`.
 6. Build with `bash docs/scripts/build-static-site.sh`, or preview with `bash docs/scripts/serve-local.sh`.

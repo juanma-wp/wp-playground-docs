@@ -37,6 +37,15 @@ foreach ( $configs as $config_path ) {
 	if ( ( $query['ghexport-path'] ?? '' ) !== '.' ) {
 		$errors[] = 'export path should be the export directory itself';
 	}
+	$kit_dir = trim( (string) ( $config['kitDir'] ?? 'docs' ), '/' );
+	$expected_blueprint = ! empty( $config['editBlueprint'] ) ? trim( (string) $config['editBlueprint'], '/' ) : $kit_dir . '/blueprints/edit.json';
+	$blueprint_url = (string) ( $query['blueprint-url'] ?? '' );
+	if ( false === strpos( $blueprint_url, '/' . $expected_blueprint ) ) {
+		$errors[] = "edit link should load {$expected_blueprint}";
+	}
+	if ( $expected_blueprint && ! is_readable( $host . '/' . $expected_blueprint ) ) {
+		$errors[] = "edit blueprint {$expected_blueprint} is missing";
+	}
 	if ( false !== strpos( $url, 'ghexport-path=docs%2Fcontent' ) && 'docs/content' !== trim( (string) ( $config['contentDir'] ?? '' ), '/' ) && empty( $config['sections'] ) ) {
 		$errors[] = 'export still names docs/content';
 	}

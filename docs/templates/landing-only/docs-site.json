@@ -6,6 +6,7 @@
 	"themeDir": "docs/theme",
 	"playgroundContentRoot": "/docs/templates/landing-only/landing",
 	"playgroundThemeRoot": "/docs/theme",
+	"editBlueprint": "docs/templates/landing-only/blueprint/edit.json",
 	"siteTitle": "Lumen Desk",
 	"pagesBasePath": "/",
 	"sections": [

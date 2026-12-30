@@ -59,6 +59,8 @@ jobs:
         run: bash docs/scripts/test-portability.sh
       - name: Build site templates
         run: bash docs/scripts/build-examples.sh
+      - name: Check edit links load the matching blueprint
+        run: php docs/scripts/test-edit-links.php
 
   edit-blueprint:
     runs-on: ubuntu-latest
