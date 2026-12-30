@@ -39,6 +39,8 @@ jobs:
           path: docs/output/site
       - name: Markdown round-trip
         run: bash docs/scripts/roundtrip-test.sh
+      - name: Clean export diffs
+        run: bash docs/scripts/test-clean-export-diff.sh
       - name: Upload round-trip diff
         uses: actions/upload-artifact@v4
         with:
