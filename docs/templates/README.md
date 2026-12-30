@@ -44,14 +44,14 @@ When `sections` is present, each entry is one part of the site:
       "type": "landing",
       "path": "/",
       "contentDir": "docs/templates/landing-docs/landing",
-      "playgroundRoot": "/site/landing"
+      "playgroundRoot": "/docs/templates/landing-docs/landing"
     },
     {
       "id": "docs",
       "type": "docs",
       "path": "/docs/",
       "contentDir": "docs/templates/landing-docs/content",
-      "playgroundRoot": "/site/docs"
+      "playgroundRoot": "/docs/templates/landing-docs/content"
     }
   ]
 }

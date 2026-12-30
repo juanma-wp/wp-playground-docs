@@ -186,41 +186,11 @@ function playground_docs_enqueue_assets() {
  * and pre-fills GitHub export so a PR contains only docs/ changes.
  */
 function playground_docs_edit_url( $markdown_path ) {
-	$config    = function_exists( 'docs_md_site_config' ) ? docs_md_site_config() : array();
-	$repo      = ! empty( $config['repository'] ) ? $config['repository'] : '';
-	$branch    = ! empty( $config['branch'] ) ? $config['branch'] : 'main';
-	$content   = ! empty( $config['contentDir'] ) ? $config['contentDir'] : 'docs/content';
-	$theme_dir = ! empty( $config['themeDir'] ) ? $config['themeDir'] : 'docs/theme';
-	$kit_dir   = ! empty( $config['kitDir'] ) ? trim( $config['kitDir'], '/' ) : 'docs';
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
-
-	$export_paths = array( $content, $theme_dir );
-	if ( function_exists( 'docs_md_site_sections' ) ) {
-		foreach ( docs_md_site_sections() as $section ) {
-			$export_paths[] = $section['contentDir'];
-		}
+	$config = function_exists( 'docs_md_site_config' ) ? docs_md_site_config() : array();
+	if ( function_exists( 'docs_md_github_export_url' ) ) {
+		return docs_md_github_export_url( $config, $markdown_path );
 	}
-	$export_paths = array_values( array_unique( $export_paths ) );
-
-	$params = array(
-		'blueprint-url'              => $blueprint,
-		'storage'                    => 'temp',
-		'gh-ensure-auth'             => 'yes',
-		'ghexport-repo-url'          => 'https://github.com/' . $repo,
-		'ghexport-content-type'      => 'custom-paths',
-		'ghexport-playground-root'   => '/',
-		'ghexport-repo-root'         => '/',
-		'ghexport-pr-action'         => 'create',
-		'ghexport-commit-message'    => $markdown_path ? 'Docs: update ' . $markdown_path : 'Docs: update documentation',
-		'url'                        => $markdown_path ? '/wp-admin/?docs_md_edit=' . rawurlencode( $markdown_path ) : '/wp-admin/edit.php?post_type=page',
-		'ghexport-allow-include-zip' => 'no',
-	);
-
-	$url = 'https://playground.wordpress.net/?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
-	foreach ( $export_paths as $export_path ) {
-		$url .= '&ghexport-path=' . rawurlencode( $export_path );
-	}
-	return $url;
+	return '';
 }
 
 add_filter( 'render_block', 'playground_docs_header_docs_link', 16, 2 );

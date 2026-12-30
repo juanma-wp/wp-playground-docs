@@ -77,10 +77,9 @@ https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.co
   &gh-ensure-auth=yes
   &ghexport-repo-url=https://github.com/juanma-wp/wp-playground-docs
   &ghexport-content-type=custom-paths
-  &ghexport-playground-root=/
-  &ghexport-repo-root=/
-  &ghexport-path=docs
-  &ghexport-path=theme
+  &ghexport-playground-root=/docs/marketing
+  &ghexport-repo-root=/docs/marketing
+  &ghexport-path=.
   &ghexport-pr-action=create
 ```
 

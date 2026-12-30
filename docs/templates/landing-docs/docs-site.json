@@ -4,7 +4,7 @@
 	"kitDir": "docs",
 	"contentDir": "docs/templates/landing-docs/content",
 	"themeDir": "docs/theme",
-	"playgroundContentRoot": "/site/docs",
+	"playgroundContentRoot": "/docs/templates/landing-docs/content",
 	"playgroundThemeRoot": "/docs/theme",
 	"siteTitle": "Lumen Desk",
 	"pagesBasePath": "/",
@@ -14,14 +14,14 @@
 			"type": "landing",
 			"path": "/",
 			"contentDir": "docs/templates/landing-docs/landing",
-			"playgroundRoot": "/site/landing"
+			"playgroundRoot": "/docs/templates/landing-docs/landing"
 		},
 		{
 			"id": "docs",
 			"type": "docs",
 			"path": "/docs/",
 			"contentDir": "docs/templates/landing-docs/content",
-			"playgroundRoot": "/site/docs"
+			"playgroundRoot": "/docs/templates/landing-docs/content"
 		}
 	]
 }

@@ -10,7 +10,7 @@
         {
             "step": "defineWpConfigConsts",
             "consts": {
-                "DOCS_ROOT": "/site/docs",
+                "DOCS_ROOT": "/docs/marketing/docs",
                 "DOCS_SITE_CONFIG": "/docs-site.json",
                 "WP_DEBUG": true,
                 "WP_DEBUG_LOG": true,
@@ -28,7 +28,7 @@
         },
         {
             "step": "runPHP",
-            "code": "<?php $repo = \"/repo/wp-playground-docs-main\"; $copies = array (\n  0 => \n  array (\n    'from' => 'docs/marketing/landing',\n    'to' => '/site/landing',\n  ),\n  1 => \n  array (\n    'from' => 'docs/marketing/docs',\n    'to' => '/site/docs',\n  ),\n  2 => \n  array (\n    'from' => 'docs/marketing/blog',\n    'to' => '/site/blog',\n  ),\n); foreach ( $copies as $copy ) { $from = $repo . \"/\" . $copy[\"from\"]; $to = $copy[\"to\"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $target = $to . substr( $item->getPathname(), strlen( $from ) ); if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . \"/docs/docs-site.json\" ) ) { copy( $repo . \"/docs/docs-site.json\", \"/docs-site.json\" ); }"
+            "code": "<?php $repo = \"/repo/wp-playground-docs-main\"; $copies = array (\n  0 => \n  array (\n    'from' => 'docs/marketing/landing',\n    'to' => '/docs/marketing/landing',\n  ),\n  1 => \n  array (\n    'from' => 'docs/marketing/docs',\n    'to' => '/docs/marketing/docs',\n  ),\n  2 => \n  array (\n    'from' => 'docs/marketing/blog',\n    'to' => '/docs/marketing/blog',\n  ),\n); $export = 'docs/marketing'; if ( $export ) { $copies[] = array( \"from\" => $export, \"to\" => \"/\" . $export ); } foreach ( $copies as $copy ) { $from = $repo . \"/\" . $copy[\"from\"]; $to = $copy[\"to\"]; if ( ! is_dir( $from ) ) { continue; } $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST ); foreach ( $iterator as $item ) { $relative = substr( $item->getPathname(), strlen( $from ) ); if ( preg_match( \"#/(output|node_modules)(/|$)#\", $relative ) ) { continue; } $target = $to . $relative; if ( $item->isDir() ) { if ( ! is_dir( $target ) ) { mkdir( $target, 0777, true ); } } else { $parent = dirname( $target ); if ( ! is_dir( $parent ) ) { mkdir( $parent, 0777, true ); } copy( $item->getPathname(), $target ); } } } if ( is_readable( $repo . \"/docs/docs-site.json\" ) ) { copy( $repo . \"/docs/docs-site.json\", \"/docs-site.json\" ); }"
         },
         {
             "step": "installTheme",

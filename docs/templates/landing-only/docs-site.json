@@ -4,7 +4,7 @@
 	"kitDir": "docs",
 	"contentDir": "docs/templates/landing-only/landing",
 	"themeDir": "docs/theme",
-	"playgroundContentRoot": "/site/landing",
+	"playgroundContentRoot": "/docs/templates/landing-only/landing",
 	"playgroundThemeRoot": "/docs/theme",
 	"siteTitle": "Lumen Desk",
 	"pagesBasePath": "/",
@@ -14,7 +14,7 @@
 			"type": "landing",
 			"path": "/",
 			"contentDir": "docs/templates/landing-only/landing",
-			"playgroundRoot": "/site/landing"
+			"playgroundRoot": "/docs/templates/landing-only/landing"
 		}
 	]
 }
