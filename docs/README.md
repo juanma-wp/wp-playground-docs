@@ -132,7 +132,7 @@ The script loads the editor serializer from Playground, keeps each file's traili
 
 | Path | Role |
 | --- | --- |
-| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, and optional `sections` |
+| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, optional `sections`, and optional `goatcounter` |
 | `docs/templates/` | Starting configs for docs-only, landing-plus-docs, and landing-only sites |
 | `docs/content/` | Markdown source and `content/assets/` |
 | `docs/theme/` | Block theme: sidebar page list, mobile hamburger drawer, search mount, edit URL helper |
@@ -236,8 +236,29 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 - injects Pagefind UI tags with a relative prefix
 - injects the **Edit this page** link if the export omitted it
 - writes `llms.txt` and a Markdown copy beside each exported HTML page
+- adds the GoatCounter script when `docs-site.json` sets `goatcounter`
 
 The Pages workflow writes `.nojekyll` into the artifact.
+
+## Visit statistics
+
+GitHub Pages does not provide visit statistics of its own. Set optional `goatcounter` in `docs-site.json` to add [GoatCounter](https://www.goatcounter.com/) to the published static HTML.
+
+Use a site code, or a full `https` URL for a self-hosted instance:
+
+```json
+"goatcounter": "mysite"
+```
+
+`"mysite"` loads `https://gc.zgo.at/count.js` and sends page views to `https://mysite.goatcounter.com/count`. A self-hosted URL such as `"https://stats.example.com/count"` loads `count.js` from that host. A missing or empty value leaves the export unchanged. A malformed value fails the build.
+
+Create a code by signing up at [https://www.goatcounter.com/signup](https://www.goatcounter.com/signup). The account name is the site code.
+
+The script is added only during the static export. It is not part of the Markdown, the Playground editor, pull request previews, or the theme files. Each demo under `demos/` is built from that template's own `docs-site.json`, so a demo stays without the script unless its own config sets `goatcounter`.
+
+GoatCounter's script uses the page canonical URL when one is present. The export already writes a canonical link; with `goatcounter` set, cleanup points that link at the directory URL so `/docs/x/` and `/docs/x/index.html` count as one readable path.
+
+GoatCounter's [privacy policy](https://www.goatcounter.com/help/privacy) says it does not store information in the browser with cookies or similar methods. GoatCounter's [GDPR notes](https://www.goatcounter.com/help/gdpr) say a consent notice is probably unnecessary, and that those notes are not legal advice.
 
 Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with one link per visible page. The links hide the Playground chrome, stay logged out, and carry the pinned preview blueprint in the URL fragment. Fork pull requests are skipped. If a pull request changes no visible page, the workflow posts no comment. See the marketing docs page on pull request previews.
 

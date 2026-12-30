@@ -79,6 +79,8 @@ docs_cleanup_inject_doc_chrome( $site );
 docs_cleanup_inject_edit_links( $site );
 docs_cleanup_rewrite_header_edit_links( $site );
 docs_cleanup_rewrite_header_section_links( $site );
+require_once __DIR__ . '/goatcounter.php';
+docs_goatcounter_inject_site( $site );
 
 $assets_dst = $site . '/docs-assets';
 foreach ( docs_cleanup_sections() as $section ) {
