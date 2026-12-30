@@ -213,16 +213,50 @@ add_filter( 'render_block', 'playground_docs_scope_root_relative_urls', 25, 2 );
 /**
  * Keep root-relative theme links inside a scoped Playground session.
  *
+ * Nested block rendering can run this filter more than once, so already
+ * scoped URLs stay unchanged and repeated scope prefixes are collapsed.
+ *
  * @param string $content Block HTML.
  * @return string
  */
 function playground_docs_scope_root_relative_urls( $content ) {
-	$home_path = wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+	$home      = home_url( '/' );
+	$home_path = wp_parse_url( $home, PHP_URL_PATH );
 	if ( ! is_string( $home_path ) || '' === $home_path || '/' === $home_path ) {
 		return $content;
 	}
-	$prefix = untrailingslashit( $home_path );
-	return preg_replace( '#(\s(?:href|src)=")/(?!/)#', '$1' . $prefix . '/', $content );
+	$prefix   = untrailingslashit( $home_path );
+	$scope    = ltrim( $prefix, '/' );
+	$scope_re = preg_quote( $scope, '~' );
+
+	$content = preg_replace( '~(?:/' . $scope_re . '){2,}~', $prefix, $content );
+
+	$content = preg_replace(
+		'~(\s(?:href|src)=")/(?!' . $scope_re . '(?:/|"|\?|#)|/)~',
+		'$1' . $prefix . '/',
+		$content
+	);
+
+	$parts = wp_parse_url( $home );
+	if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+		return $content;
+	}
+	$origin = $parts['scheme'] . '://' . $parts['host'];
+	if ( ! empty( $parts['port'] ) ) {
+		$origin .= ':' . $parts['port'];
+	}
+
+	return preg_replace_callback(
+		'~(\s(?:href|src)=")' . preg_quote( $origin, '~' ) . '(/[^"]*)~',
+		static function ( $match ) use ( $origin, $prefix ) {
+			$path = $match[2];
+			if ( $path === $prefix || str_starts_with( $path, $prefix . '/' ) || str_starts_with( $path, $prefix . '?' ) || str_starts_with( $path, $prefix . '#' ) ) {
+				return $match[0];
+			}
+			return $match[1] . $origin . $prefix . $path;
+		},
+		$content
+	);
 }
 
 /**
