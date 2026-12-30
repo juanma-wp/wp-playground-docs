@@ -57,7 +57,7 @@ function playground_docs_wrap_doc_chrome( $content, $block ) {
 	if ( ! $post_id || 'page' !== get_post_type( $post_id ) ) {
 		return $content;
 	}
-	if ( function_exists( 'docs_md_page_section' ) && 'landing' === docs_md_page_section( $post_id )['type'] ) {
+	if ( function_exists( 'docs_md_page_section' ) && 'docs' !== docs_md_page_section( $post_id )['type'] ) {
 		return $content;
 	}
 	static $wrapped = array();
