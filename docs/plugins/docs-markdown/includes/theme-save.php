@@ -211,10 +211,34 @@ function docs_md_restore_unchanged_theme_files( $theme_dir, array $before ) {
 			continue;
 		}
 		$after = (string) file_get_contents( $path );
-		if ( $after !== $contents && docs_md_theme_markup_signature( $after ) === docs_md_theme_markup_signature( $contents ) ) {
-			file_put_contents( $path, $contents );
+		// The editor serializer drops the trailing newline. Keep the repo newline
+		// and leave files the user did not change byte-identical.
+		$kept = docs_md_theme_file_with_repo_newline( $after, $contents );
+		if ( $kept === $contents ) {
+			if ( $after !== $contents ) {
+				file_put_contents( $path, $contents );
+			}
+			continue;
+		}
+		if ( $after !== $kept ) {
+			file_put_contents( $path, $kept );
 		}
 	}
+}
+
+/**
+ * Keep the previous file's trailing newline on a rewritten theme file.
+ *
+ * @param string $after    Contents written by the editor or Create Block Theme.
+ * @param string $before   Contents before the save.
+ * @return string
+ */
+function docs_md_theme_file_with_repo_newline( $after, $before ) {
+	$after = (string) $after;
+	if ( str_ends_with( (string) $before, "\n" ) && ! str_ends_with( $after, "\n" ) ) {
+		return $after . "\n";
+	}
+	return $after;
 }
 
 /**
