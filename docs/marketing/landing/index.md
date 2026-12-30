@@ -5,6 +5,7 @@ template: landing
 toc: false
 cta: Add to your project
 ctaHref: /docs/quickstart/
+order: 0
 ---
 
 Markdown in your repo, WordPress as the editor and renderer, pull requests from the block editor, and static output anywhere.
@@ -19,10 +20,10 @@ The block editor opens a page, and saving writes the Markdown file back.
 
 ## Propose a pull request
 
-After saving, Playground export opens a pull request with the changed files.
+After saving, Playground export opens a pull req__uest with the changed files.
 
 ## Publish static HTML
 
 The same export can live on GitHub Pages or any static host.
 
-[Try the docs-only demo](/demos/docs-only/) or [read the quickstart](/docs/quickstart/).
+[Try the docs-only demo](/demos/docs-only/) or [read the quickstart](/scope:wyxc-jfzd-zhqd/docs/quickstart/).
