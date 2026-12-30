@@ -5,7 +5,7 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 concurrency:
@@ -28,10 +28,7 @@ jobs:
           git fetch origin "${{ github.event.pull_request.base.ref }}"
           git diff --name-only "origin/${{ github.event.pull_request.base.ref }}...HEAD" > /tmp/changed-files.txt
           head_sha="$(git rev-parse HEAD)"
-          php docs/scripts/pr-preview-pages.php docs/docs-site.json /tmp/changed-files.txt "${head_sha}" /tmp/preview-blueprint.json > /tmp/preview-pages.json
-          if preview_url="$(bash docs/scripts/publish-pr-preview-blueprint.sh "${{ github.repository }}" "${head_sha}" /tmp/preview-blueprint.json)"; then
-            PREVIEW_BLUEPRINT_URL="${preview_url}" php docs/scripts/pr-preview-pages.php docs/docs-site.json /tmp/changed-files.txt "${head_sha}" > /tmp/preview-pages.json
-          fi
+          php docs/scripts/pr-preview-pages.php docs/docs-site.json /tmp/changed-files.txt "${head_sha}" > /tmp/preview-pages.json
           existing="$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | contains("<!-- playground-docs-pr-preview -->")) | .id' | head -n 1)"
           if php docs/scripts/write-pr-preview-comment.php /tmp/preview-pages.json > /tmp/preview-comment.md; then
             if [ -n "${existing}" ]; then

@@ -49,6 +49,12 @@ if ( 1 !== count( $markdown['pages'] ) || 'Templates' !== $markdown['pages'][0][
 if ( false === strpos( $markdown['pages'][0]['preview'], 'mode=seamless' ) || false === strpos( $markdown['pages'][0]['preview'], 'login=no' ) ) {
 	docs_preview_test_fail( 'Preview URLs should hide Playground chrome and stay logged out.' );
 }
+if ( false === strpos( $markdown['pages'][0]['preview'], '#' ) || false !== strpos( $markdown['pages'][0]['preview'], 'blueprint-url=' ) ) {
+	docs_preview_test_fail( 'Preview URLs should carry the blueprint in the URL fragment.' );
+}
+if ( false === strpos( rawurldecode( $markdown['pages'][0]['preview'] ), 'testha' ) ) {
+	docs_preview_test_fail( 'Preview URLs should pin the blueprint to the pull request head commit.' );
+}
 if ( false !== strpos( $markdown['pages'][0]['preview'], 'Edit in Playground' ) ) {
 	docs_preview_test_fail( 'Preview URLs should not include an edit link.' );
 }
@@ -88,11 +94,22 @@ if ( 2 !== $empty_code ) {
 	docs_preview_test_fail( 'The comment writer should skip pull requests with no visible page.' );
 }
 
-putenv( 'PREVIEW_BLUEPRINT_URL=https://example.test/preview.json' );
-list( $hosted ) = docs_preview_test_run( $root, $tmp, array( 'docs/marketing/docs/templates.md' ) );
-putenv( 'PREVIEW_BLUEPRINT_URL' );
-if ( false === strpos( $hosted['pages'][0]['preview'], 'blueprint-url=' ) || false !== strpos( $hosted['pages'][0]['preview'], '#' ) ) {
-	docs_preview_test_fail( 'Hosted preview blueprints should use a short blueprint-url.' );
+$many = array( 'pages' => array() );
+for ( $i = 1; $i <= 20; $i++ ) {
+	$many['pages'][] = array(
+		'title'   => 'Page ' . $i,
+		'preview' => $markdown['pages'][0]['preview'],
+	);
+}
+list( $many_code, $many_comment ) = docs_preview_test_comment( $root, $tmp, $many );
+if ( 0 !== $many_code || strlen( $many_comment ) > 65536 ) {
+	docs_preview_test_fail( 'The sticky comment should stay within GitHub comment length.' );
+}
+if ( false === strpos( $many_comment, 'more pages changed.' ) ) {
+	docs_preview_test_fail( 'The sticky comment should say how many changed pages were omitted.' );
+}
+if ( substr_count( $many_comment, '](' ) >= 20 ) {
+	docs_preview_test_fail( 'The sticky comment should omit pages that would exceed the comment length.' );
 }
 
 echo "Pull request preview mapping passed\n";

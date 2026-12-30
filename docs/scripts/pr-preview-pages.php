@@ -6,7 +6,7 @@
  *   php pr-preview-pages.php <docs-site.json> <changed-files.txt> <head-sha> [blueprint-out.json]
  *
  * Writes a pinned preview blueprint when blueprint-out.json is given.
- * Set PREVIEW_BLUEPRINT_URL to a hosted copy of that file to emit short links.
+ * Preview links carry that blueprint in the Playground URL fragment.
  */
 
 if ( $argc < 4 ) {
@@ -32,10 +32,9 @@ if ( isset( $argv[4] ) && '' !== $argv[4] ) {
 	file_put_contents( $argv[4], $preview_json );
 }
 
-$hosted_blueprint = getenv( 'PREVIEW_BLUEPRINT_URL' ) ?: '';
-$sections         = docs_preview_sections( $config );
-$pages            = array();
-$visible_runtime  = false;
+$sections        = docs_preview_sections( $config );
+$pages           = array();
+$visible_runtime = false;
 
 foreach ( $changed as $file ) {
 	$file = str_replace( '\\', '/', $file );
@@ -72,7 +71,7 @@ if ( $visible_runtime && ! $pages ) {
 }
 
 foreach ( $pages as $permalink => $page ) {
-	$pages[ $permalink ]['preview'] = docs_preview_playground_url( $hosted_blueprint, $preview_json, $permalink );
+	$pages[ $permalink ]['preview'] = docs_preview_playground_url( $preview_json, $permalink );
 }
 
 echo json_encode(
@@ -200,12 +199,9 @@ function docs_preview_pin_blueprint( $path, $repo, $branch, $sha ) {
 	return $json;
 }
 
-function docs_preview_playground_url( $hosted_blueprint, $blueprint_json, $permalink ) {
-	$query = 'https://playground.wordpress.net/?mode=seamless&login=no&storage=temp&url=' . rawurlencode( $permalink );
-	if ( '' !== $hosted_blueprint ) {
-		return $query . '&blueprint-url=' . rawurlencode( $hosted_blueprint );
-	}
-	return $query . '#' . rawurlencode( $blueprint_json );
+function docs_preview_playground_url( $blueprint_json, $permalink ) {
+	return 'https://playground.wordpress.net/?mode=seamless&login=no&storage=temp&url=' . rawurlencode( $permalink )
+		. '#' . rawurlencode( $blueprint_json );
 }
 
 function docs_preview_public_prefix( $path ) {
