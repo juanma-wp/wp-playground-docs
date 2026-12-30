@@ -57,7 +57,7 @@ function playground_docs_wrap_doc_chrome( $content, $block ) {
 	if ( ! $post_id || 'page' !== get_post_type( $post_id ) ) {
 		return $content;
 	}
-	if ( function_exists( 'docs_md_page_section' ) && 'landing' === docs_md_page_section( $post_id )['type'] ) {
+	if ( function_exists( 'docs_md_page_section' ) && 'docs' !== docs_md_page_section( $post_id )['type'] ) {
 		return $content;
 	}
 	static $wrapped = array();
@@ -66,7 +66,13 @@ function playground_docs_wrap_doc_chrome( $content, $block ) {
 	}
 	$wrapped[ $post_id ] = true;
 
-	return playground_docs_breadcrumbs( $post_id ) . $content . playground_docs_adjacent_navigation( $post_id );
+	$edit = '';
+	if ( preg_match( '#<p class="docs-edit-link">.*?</p>#', $content, $match ) ) {
+		$edit    = $match[0];
+		$content = str_replace( $edit, '', $content );
+	}
+
+	return playground_docs_breadcrumbs( $post_id ) . $content . playground_docs_adjacent_navigation( $post_id ) . $edit;
 }
 
 /**
@@ -179,6 +185,78 @@ function playground_docs_enqueue_assets() {
 		'1.0.0',
 		true
 	);
+	wp_enqueue_script(
+		'playground-docs-search',
+		get_template_directory_uri() . '/assets/search.js',
+		array(),
+		'1.0.0',
+		true
+	);
+}
+
+add_filter( 'script_loader_tag', 'playground_docs_search_script_tag', 10, 2 );
+/**
+ * Tell search.js where the site root is, including a Playground scope prefix.
+ *
+ * @param string $tag    Script tag.
+ * @param string $handle Script handle.
+ * @return string
+ */
+function playground_docs_search_script_tag( $tag, $handle ) {
+	if ( 'playground-docs-search' !== $handle ) {
+		return $tag;
+	}
+	return str_replace( ' src=', ' data-pagefind-root="' . esc_url( home_url( '/' ) ) . '" src=', $tag );
+}
+
+add_filter( 'render_block', 'playground_docs_scope_root_relative_urls', 25, 2 );
+/**
+ * Keep root-relative theme links inside a scoped Playground session.
+ *
+ * Nested block rendering can run this filter more than once, so already
+ * scoped URLs stay unchanged and repeated scope prefixes are collapsed.
+ *
+ * @param string $content Block HTML.
+ * @return string
+ */
+function playground_docs_scope_root_relative_urls( $content ) {
+	$home      = home_url( '/' );
+	$home_path = wp_parse_url( $home, PHP_URL_PATH );
+	if ( ! is_string( $home_path ) || '' === $home_path || '/' === $home_path ) {
+		return $content;
+	}
+	$prefix   = untrailingslashit( $home_path );
+	$scope    = ltrim( $prefix, '/' );
+	$scope_re = preg_quote( $scope, '~' );
+
+	$content = preg_replace( '~(?:/' . $scope_re . '){2,}~', $prefix, $content );
+
+	$content = preg_replace(
+		'~(\s(?:href|src)=")/(?!' . $scope_re . '(?:/|"|\?|#)|/)~',
+		'$1' . $prefix . '/',
+		$content
+	);
+
+	$parts = wp_parse_url( $home );
+	if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+		return $content;
+	}
+	$origin = $parts['scheme'] . '://' . $parts['host'];
+	if ( ! empty( $parts['port'] ) ) {
+		$origin .= ':' . $parts['port'];
+	}
+
+	return preg_replace_callback(
+		'~(\s(?:href|src)=")' . preg_quote( $origin, '~' ) . '(/[^"]*)~',
+		static function ( $match ) use ( $origin, $prefix ) {
+			$path = $match[2];
+			if ( $path === $prefix || str_starts_with( $path, $prefix . '/' ) || str_starts_with( $path, $prefix . '?' ) || str_starts_with( $path, $prefix . '#' ) ) {
+				return $match[0];
+			}
+			return $match[1] . $origin . $prefix . $path;
+		},
+		$content
+	);
 }
 
 /**
@@ -232,7 +310,8 @@ function playground_docs_header_docs_link( $content, $block ) {
 }
 
 // Pagefind tags are injected by scripts/cleanup-static-site.php after the
-// static export. Playground itself does not ship the search index.
+// static export. Playground enqueues search.js and falls back to WordPress
+// search when the Pagefind index is missing.
 
 /**
  * Relative prefix from the current request path back to the site root.

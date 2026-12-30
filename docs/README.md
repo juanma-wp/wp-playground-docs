@@ -239,7 +239,7 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 
 The Pages workflow writes `.nojekyll` into the artifact.
 
-Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with those links and one Edit in Playground link. Fork pull requests are skipped. See the marketing docs page on pull request previews.
+Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with one link per visible page. The links hide the Playground chrome, stay logged out, and carry the pinned preview blueprint in the URL fragment. Fork pull requests are skipped. If a pull request changes no visible page, the workflow posts no comment. See the marketing docs page on pull request previews.
 
 `actions/configure-pages` runs with `enablement: true`. The default workflow token often cannot create a Pages site. That step is allowed to fail so the static build still runs. The deploy step still needs Pages to be enabled with source **GitHub Actions**.
 

@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   build:
@@ -17,6 +16,12 @@ jobs:
           node-version: 24
       - name: Check GitHub export paths
         run: php docs/scripts/test-export-paths.php
+      - name: Check pull request preview links
+        run: php docs/scripts/test-pr-preview-pages.php
+      - name: Check Playground scope links
+        run: |
+          php docs/scripts/test-playground-scope-urls.php docs/marketing/theme/functions.php
+          php docs/scripts/test-playground-scope-urls.php docs/theme/functions.php
       - name: Build static site
         run: bash docs/scripts/build-pages-site.sh
       - name: Check static export
@@ -64,11 +69,3 @@ jobs:
           node-version: 24
       - name: Run edit blueprint
         run: bash docs/scripts/test-edit-blueprint.sh
-
-  playground-preview:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: WordPress/action-wp-playground-pr-preview@v4
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          blueprint-url: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha }}/docs/blueprints/edit.json

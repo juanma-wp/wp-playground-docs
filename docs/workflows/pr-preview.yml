@@ -7,9 +7,6 @@ name: Pull request Playground preview
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/pr-preview.yml'
 
 permissions:
   contents: read
@@ -36,12 +33,21 @@ jobs:
           git diff --name-only "origin/${{ github.event.pull_request.base.ref }}...HEAD" > /tmp/changed-files.txt
           head_sha="$(git rev-parse HEAD)"
           php docs/scripts/pr-preview-pages.php docs/docs-site.json /tmp/changed-files.txt "${head_sha}" > /tmp/preview-pages.json
-          php docs/scripts/write-pr-preview-comment.php /tmp/preview-pages.json > /tmp/preview-comment.md
           existing="$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | contains("<!-- playground-docs-pr-preview -->")) | .id' | head -n 1)"
-          if [ -n "${existing}" ]; then
-            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" -f body="$(cat /tmp/preview-comment.md)"
+          if php docs/scripts/write-pr-preview-comment.php /tmp/preview-pages.json > /tmp/preview-comment.md; then
+            if [ -n "${existing}" ]; then
+              gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${existing}" -f body="$(cat /tmp/preview-comment.md)"
+            else
+              gh api --method POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" -f body="$(cat /tmp/preview-comment.md)"
+            fi
           else
-            gh api --method POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" -f body="$(cat /tmp/preview-comment.md)"
+            status=$?
+            if [ "${status}" -ne 2 ]; then
+              exit "${status}"
+            fi
+            if [ -n "${existing}" ]; then
+              gh api --method DELETE "repos/${{ github.repository }}/issues/comments/${existing}"
+            fi
           fi
 
   fork-preview:
