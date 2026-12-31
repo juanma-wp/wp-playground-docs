@@ -132,7 +132,7 @@ The script loads the editor serializer from Playground, keeps each file's traili
 
 | Path | Role |
 | --- | --- |
-| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, and optional `sections` |
+| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, optional `sections`, and optional `analytics` |
 | `docs/templates/` | Starting configs for docs-only, landing-plus-docs, and landing-only sites |
 | `docs/content/` | Markdown source and `content/assets/` |
 | `docs/theme/` | Block theme: sidebar page list, mobile hamburger drawer, search mount, edit URL helper |
@@ -236,8 +236,39 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 - injects Pagefind UI tags with a relative prefix
 - injects the **Edit this page** link if the export omitted it
 - writes `llms.txt` and a Markdown copy beside each exported HTML page
+- inserts the `analytics` HTML snippet when `docs-site.json` sets that field
 
 The Pages workflow writes `.nojekyll` into the artifact.
+
+## Visit statistics
+
+GitHub Pages does not provide visit statistics of its own. Set optional `analytics` in `docs-site.json` to a repository path of an HTML snippet file, relative to the repo root:
+
+```json
+"analytics": "docs/analytics.html"
+```
+
+The build inserts that file once, just before `</head>`, on every public page of the published static HTML. Any provider snippet works, including GoatCounter, Plausible, Umami, Cloudflare Web Analytics, and Google Analytics. A missing or empty field leaves the export unchanged. If the field is set but the file is missing or empty, the build fails.
+
+GoatCounter example for `docs/analytics.html`:
+
+```html
+<script data-goatcounter="https://EXAMPLE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+```
+
+Plausible example:
+
+```html
+<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>
+```
+
+Replace the placeholders with the values from your provider account.
+
+The snippet is added only during the static export. It is not part of the Markdown, the Playground editor, pull request previews, or the theme files. Each demo under `demos/` is built from that template's own `docs-site.json`, so a demo stays without the snippet unless its own config sets `analytics`.
+
+When `analytics` is set, cleanup points each page canonical at `./`. That helps providers that read the canonical URL, and it keeps `/docs/x/` and `/docs/x/index.html` as one readable path.
+
+Cookie and GDPR behavior depends on the provider. Read that provider's documentation. Those notes are not legal advice.
 
 Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with one link per visible page. The links hide the Playground chrome, stay logged out, and carry the pinned preview blueprint in the URL fragment. Fork pull requests are skipped. If a pull request changes no visible page, the workflow posts no comment. See the marketing docs page on pull request previews.
 

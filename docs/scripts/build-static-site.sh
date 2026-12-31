@@ -10,6 +10,7 @@ CLI_PACKAGE="${PLAYGROUND_CLI_PACKAGE:-@wp-playground/cli@latest}"
 rm -rf "${SITE}"
 mkdir -p "${SITE}"
 
+php "${KIT}/scripts/analytics.php" validate "${CONFIG}"
 php "${KIT}/scripts/generate-blueprints.php"
 
 SHIKI_DIR="${KIT}/.cache/shiki"

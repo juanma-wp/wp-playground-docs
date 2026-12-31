@@ -22,6 +22,8 @@ jobs:
         run: |
           php docs/scripts/test-playground-scope-urls.php docs/marketing/theme/functions.php
           php docs/scripts/test-playground-scope-urls.php docs/theme/functions.php
+      - name: Check analytics isolation
+        run: php docs/scripts/test-analytics.php
       - name: Build static site
         run: bash docs/scripts/build-pages-site.sh
       - name: Check static export
@@ -37,6 +39,8 @@ jobs:
           test -f docs/output/site/demos/project-site/docs/index.html
           test -f docs/output/site/demos/project-site/blog/index.html
           test -f docs/output/site/demos/project-site/search/index.html
+      - name: Check analytics export
+        run: php docs/scripts/test-analytics.php docs/output/site
       - name: Upload static site artifact
         uses: actions/upload-artifact@v4
         with:
