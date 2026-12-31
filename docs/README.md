@@ -132,7 +132,7 @@ The script loads the editor serializer from Playground, keeps each file's traili
 
 | Path | Role |
 | --- | --- |
-| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, optional `sections`, and optional `goatcounter` |
+| `docs/docs-site.json` | Repository, branch, content folder, theme folder, Playground roots, site title, optional `sections`, and optional `analytics` |
 | `docs/templates/` | Starting configs for docs-only, landing-plus-docs, and landing-only sites |
 | `docs/content/` | Markdown source and `content/assets/` |
 | `docs/theme/` | Block theme: sidebar page list, mobile hamburger drawer, search mount, edit URL helper |
@@ -236,29 +236,39 @@ StillPress exports relative URLs, which is what makes the site work under `/wp-p
 - injects Pagefind UI tags with a relative prefix
 - injects the **Edit this page** link if the export omitted it
 - writes `llms.txt` and a Markdown copy beside each exported HTML page
-- adds the GoatCounter script when `docs-site.json` sets `goatcounter`
+- inserts the `analytics` HTML snippet when `docs-site.json` sets that field
 
 The Pages workflow writes `.nojekyll` into the artifact.
 
 ## Visit statistics
 
-GitHub Pages does not provide visit statistics of its own. Set optional `goatcounter` in `docs-site.json` to add [GoatCounter](https://www.goatcounter.com/) to the published static HTML.
-
-Use a site code, or a full `https` URL for a self-hosted instance:
+GitHub Pages does not provide visit statistics of its own. Set optional `analytics` in `docs-site.json` to a repository path of an HTML snippet file, relative to the repo root:
 
 ```json
-"goatcounter": "mysite"
+"analytics": "docs/analytics.html"
 ```
 
-`"mysite"` loads `https://gc.zgo.at/count.js` and sends page views to `https://mysite.goatcounter.com/count`. A self-hosted URL such as `"https://stats.example.com/count"` loads `count.js` from that host. A missing or empty value leaves the export unchanged. A malformed value fails the build.
+The build inserts that file once, just before `</head>`, on every public page of the published static HTML. Any provider snippet works, including GoatCounter, Plausible, Umami, Cloudflare Web Analytics, and Google Analytics. A missing or empty field leaves the export unchanged. If the field is set but the file is missing or empty, the build fails.
 
-Create a code by signing up at [https://www.goatcounter.com/signup](https://www.goatcounter.com/signup). The account name is the site code.
+GoatCounter example for `docs/analytics.html`:
 
-The script is added only during the static export. It is not part of the Markdown, the Playground editor, pull request previews, or the theme files. Each demo under `demos/` is built from that template's own `docs-site.json`, so a demo stays without the script unless its own config sets `goatcounter`.
+```html
+<script data-goatcounter="https://EXAMPLE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+```
 
-GoatCounter's script uses the page canonical URL when one is present. The export already writes a canonical link; with `goatcounter` set, cleanup points that link at the directory URL so `/docs/x/` and `/docs/x/index.html` count as one readable path.
+Plausible example:
 
-GoatCounter's [privacy policy](https://www.goatcounter.com/help/privacy) says it does not store information in the browser with cookies or similar methods. GoatCounter's [GDPR notes](https://www.goatcounter.com/help/gdpr) say a consent notice is probably unnecessary, and that those notes are not legal advice.
+```html
+<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>
+```
+
+Replace the placeholders with the values from your provider account.
+
+The snippet is added only during the static export. It is not part of the Markdown, the Playground editor, pull request previews, or the theme files. Each demo under `demos/` is built from that template's own `docs-site.json`, so a demo stays without the snippet unless its own config sets `analytics`.
+
+When `analytics` is set, cleanup points each page canonical at `./`. That helps providers that read the canonical URL, and it keeps `/docs/x/` and `/docs/x/index.html` as one readable path.
+
+Cookie and GDPR behavior depends on the provider. Read that provider's documentation. Those notes are not legal advice.
 
 Pull request previews open the changed pages in Playground on the frontend, using a read-only blueprint pinned to the pull request content. The preview workflow posts one sticky comment with one link per visible page. The links hide the Playground chrome, stay logged out, and carry the pinned preview blueprint in the URL fragment. Fork pull requests are skipped. If a pull request changes no visible page, the workflow posts no comment. See the marketing docs page on pull request previews.
 

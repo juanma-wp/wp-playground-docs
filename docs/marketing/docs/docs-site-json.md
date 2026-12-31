@@ -18,7 +18,7 @@ order: 2
 | `siteTitle` | Site title |
 | `pagesBasePath` | Public base path |
 | `sections` | Optional list of site sections |
-| `goatcounter` | Optional GoatCounter site code or self-hosted `https` URL |
+| `analytics` | Optional repository path of an HTML analytics snippet |
 
 Omit `sections` and the site stays docs-only: `contentDir` is published at `/`.
 
@@ -26,14 +26,20 @@ Each section has `type`, `path`, `contentDir`, and `playgroundRoot`. `type` is `
 
 ## Visit statistics
 
-GitHub Pages does not provide visit statistics of its own. Set `goatcounter` to add GoatCounter to every page of the published static HTML.
+GitHub Pages does not provide visit statistics of its own. Set `analytics` to a repository path, such as `"docs/analytics.html"`, and the build inserts that HTML snippet once before `</head>` on every published page. Omit the field, or leave it empty, and the export stays unchanged. If the field is set but the file is missing or empty, the build fails.
 
-`"goatcounter": "mysite"` uses the hosted service: the published pages load GoatCounter `count.js` from `https://gc.zgo.at/count.js` and send page views to `https://mysite.goatcounter.com/count`. A full `https` URL is for a self-hosted instance, for example `"https://stats.example.com/count"`, and `count.js` is loaded from that host. Omit the field, or leave it empty, and the export stays unchanged. A malformed value fails the build with a clear message.
+GoatCounter example:
 
-Sign up at [https://www.goatcounter.com/signup](https://www.goatcounter.com/signup) to get a code. The account name is the site code.
+```html
+<script data-goatcounter="https://EXAMPLE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+```
 
-The script is added only to the published static HTML. It does not appear in the Playground editor, in pull request previews, in Markdown, or in theme files. The published site also copies each template into `demos/<template>/`. Each demo is built from its own `docs-site.json`, so demos stay without the script unless that demo config sets `goatcounter`.
+Plausible example:
 
-GoatCounter records the canonical path when the page has a canonical link. The export already emits one; when `goatcounter` is set, the build points it at the directory URL so `/docs/x/` and `/docs/x/index.html` are counted as one page.
+```html
+<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>
+```
 
-GoatCounter's [privacy policy](https://www.goatcounter.com/help/privacy) says it does not store information in the browser with cookies or similar methods. GoatCounter's [GDPR notes](https://www.goatcounter.com/help/gdpr) say a consent notice is probably unnecessary, and that those notes are not legal advice.
+The snippet is added only to the published static HTML. Demos use their own `docs-site.json`, so they stay without it unless that config sets `analytics`. When `analytics` is set, the build points each canonical URL at `./`, which helps providers that read the canonical URL and keeps `/docs/x/` and `/docs/x/index.html` as one page.
+
+Cookie and GDPR behavior depends on the provider. Read that provider's documentation. Those notes are not legal advice.
