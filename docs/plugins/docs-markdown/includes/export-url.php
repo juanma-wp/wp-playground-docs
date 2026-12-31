@@ -68,7 +68,8 @@ function docs_md_github_export_url( array $config, $markdown_path ) {
 	$branch    = ! empty( $config['branch'] ) ? (string) $config['branch'] : 'main';
 	$kit_dir   = ! empty( $config['kitDir'] ) ? trim( (string) $config['kitDir'], '/' ) : 'docs';
 	$root      = docs_md_export_root_from_config( $config );
-	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $kit_dir . '/blueprints/edit.json';
+	$blueprint_path = ! empty( $config['editBlueprint'] ) ? trim( (string) $config['editBlueprint'], '/' ) : $kit_dir . '/blueprints/edit.json';
+	$blueprint = 'https://raw.githubusercontent.com/' . $repo . '/' . $branch . '/' . $blueprint_path;
 	$params    = array(
 		'blueprint-url'              => $blueprint,
 		'storage'                    => 'temp',
