@@ -6,6 +6,7 @@
 	"themeDir": "docs/templates/project-site/theme",
 	"playgroundContentRoot": "/docs/templates/project-site/content",
 	"playgroundThemeRoot": "/docs/templates/project-site/theme",
+	"editBlueprint": "docs/templates/project-site/blueprint/edit.json",
 	"siteTitle": "Northline Key",
 	"pagesBasePath": "/",
 	"sections": [
